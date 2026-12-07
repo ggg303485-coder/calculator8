@@ -1,0 +1,2398 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Решатель 8 Класс PRO — Умный калькулятор, Камера и База формул</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифтов Inter и JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Иконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tesseract.js для локального распознавания текста (OCR) с фото -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- KaTeX для рендера математических формул -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#040406',
+                            900: '#090A0F',
+                            850: '#10121A',
+                            800: '#181B26',
+                        },
+                        brand: {
+                            400: '#818CF8',
+                            500: '#6366F1',
+                            600: '#4F46E5',
+                            700: '#4338CA',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Тёмный кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #040406;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        /* Глубокий iOS-стеклянный стиль (Liquid / Frosted Glass) */
+        .glass-card {
+            background: rgba(14, 16, 24, 0.68);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            border-radius: 28px;
+            box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.85), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-subcard {
+            background: rgba(8, 9, 14, 0.62);
+            backdrop-filter: blur(20px) saturate(160%);
+            -webkit-backdrop-filter: blur(20px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+        }
+
+        .ios-pill-bar {
+            background: rgba(12, 14, 22, 0.76);
+            backdrop-filter: blur(30px) saturate(190%);
+            -webkit-backdrop-filter: blur(30px) saturate(190%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+        }
+
+        /* Визуализация обыкновенной дроби в HTML */
+        .math-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 3px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .math-frac > span:first-child {
+            border-bottom: 1.5px solid currentColor;
+            padding: 0 4px;
+            line-height: 1.15;
+        }
+        .math-frac > span:last-child {
+            padding: 0 4px;
+            line-height: 1.15;
+        }
+        .math-mixed {
+            display: inline-flex;
+        /* Пружинистая анимация кнопок в стиле iOS */
+        .calc-btn {
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            border-radius: 20px;
+        }
+        .calc-btn:active {
+            transform: scale(0.93);
+        }
+
+        .ios-press {
+            transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, opacity 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ios-press:active {
+            transform: scale(0.96);
+        }
+
+        /* Линия сканирования ИИ */
+        .scanner-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #34d399, #818cf8, transparent);
+            box-shadow: 0 0 18px #34d399;
+            animation: scanMove 2.2s ease-in-out infinite;
+        }
+        @keyframes scanMove {
+            0%, 100% { top: 8%; }
+            50% { top: 90%; }
+        }
+
+        /* Вспышка затвора камеры */
+        .camera-flash {
+            animation: flashFade 0.35s ease-out forwards;
+        }
+        @keyframes flashFade {
+            0% { opacity: 0.9; }
+            100% { opacity: 0; }
+        }
+
+        /* Явное управление видимостью панелей задач без конфликта с Tailwind display */
+        .tab-view {
+            display: block;
+            animation: tabFadeIn 0.22s ease-out;
+        }
+        .tab-view.hidden {
+            display: none !important;
+        }
+        @keyframes tabFadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+    <style>
+        canvas {
+            background-color: #040406;
+            display: block;
+            max-width: 100%;
+        }
+    </style>
+</head>
+<body class="bg-[#040406] text-slate-100 min-h-screen flex flex-col pb-28 md:pb-10 selection:bg-brand-500 selection:text-white">
+
+    <!-- Фоновые приглушённые световые пятна под матовым стеклом iOS -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+        <div class="absolute -top-40 -left-32 w-[28rem] h-[28rem] bg-indigo-600/18 rounded-full blur-[120px]"></div>
+        <div class="absolute top-1/3 -right-36 w-[28rem] h-[28rem] bg-purple-700/14 rounded-full blur-[120px]"></div>
+        <div class="absolute -bottom-32 left-1/4 w-[28rem] h-[28rem] bg-teal-500/12 rounded-full blur-[120px]"></div>
+    </div>
+
+    <!-- Уведомление (Toast) в стиле iOS Dynamic Island / Banner -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] transform transition-all duration-300 -translate-y-24 opacity-0 max-w-sm w-[92%]">
+        <div class="ios-pill-bar text-slate-100 px-4 py-3 rounded-full flex items-center justify-center gap-2.5">
+            <i id="toast-icon" data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toast-msg" class="text-xs sm:text-sm font-semibold truncate">Сообщение</span>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ПОЛНОЭКРАННЫЙ РЕЖИМ КАМЕРЫ И ПРЕДПРОСМОТРА (iOS FULLSCREEN) -->
+    <!-- ========================================================= -->
+    <div id="fullscreen-camera-modal" class="fixed inset-0 z-50 w-screen h-screen bg-black hidden flex-col justify-between select-none overflow-hidden">
+        <!-- Верхняя стеклянная панель камеры -->
+        <div class="relative z-20 flex items-center justify-between px-4 pt-5 pb-3 bg-gradient-to-b from-black/85 via-black/45 to-transparent">
+            <button onclick="closeFullscreenCamera()" class="ios-press w-11 h-11 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-xl border border-white/15 flex items-center justify-center text-white" title="Закрыть камеру">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 text-xs font-semibold text-white/90 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Сканер задач 8 класс</span>
+            </div>
+
+            <button onclick="switchCameraFacing()" class="ios-press w-11 h-11 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-xl border border-white/15 flex items-center justify-center text-white" title="Переключить камеру">
+                <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Центральная область: живой видеопоток ИЛИ полноэкранный предпросмотр снимка -->
+        <div class="relative flex-1 w-full h-full flex items-center justify-center overflow-hidden">
+            <video id="fs-camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            <img id="fs-photo-preview" src="" alt="Снимок задачи" class="hidden w-full h-full object-contain bg-black">
+            <canvas id="camera-canvas" class="hidden"></canvas>
+
+            <!-- Рамка наведения по центру экрана -->
+            <div id="fs-reticle" class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center px-6">
+                <div id="reticle-frame" class="w-full max-w-lg h-56 sm:h-64 rounded-[32px] border border-white/35 relative shadow-[0_0_0_9999px_rgba(0,0,0,0.48)] transition-all">
+                    <div class="absolute -top-0.5 -left-0.5 w-7 h-7 border-t-[3px] border-l-[3px] border-emerald-400 rounded-tl-[28px]"></div>
+                    <div class="absolute -top-0.5 -right-0.5 w-7 h-7 border-t-[3px] border-r-[3px] border-emerald-400 rounded-tr-[28px]"></div>
+                    <div class="absolute -bottom-0.5 -left-0.5 w-7 h-7 border-b-[3px] border-l-[3px] border-emerald-400 rounded-bl-[28px]"></div>
+                    <div class="absolute -bottom-0.5 -right-0.5 w-7 h-7 border-b-[3px] border-r-[3px] border-emerald-400 rounded-br-[28px]"></div>
+                </div>
+                <p id="fs-camera-hint" class="mt-4 px-4 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-xs font-medium text-white/85 text-center">
+                    Помести пример, уравнение или условие задачи внутрь рамки
+                </p>
+            </div>
+
+            <!-- Вспышка затвора -->
+            <div id="flash-overlay" class="hidden fixed inset-0 bg-white pointer-events-none z-30"></div>
+        </div>
+
+        <!-- Нижняя панель управления полноэкранной камеры -->
+        <div class="relative z-20 px-5 pb-8 pt-4 bg-gradient-to-t from-black/90 via-black/65 to-transparent">
+            <!-- Панель съёмки -->
+            <div id="fs-capture-controls" class="max-w-md mx-auto flex items-center justify-between gap-4">
+                <label for="photo-input" class="ios-press w-13 h-13 p-3.5 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-xl border border-white/15 flex items-center justify-center text-white cursor-pointer" title="Выбрать из галереи">
+                    <i data-lucide="image" class="w-6 h-6"></i>
+                </label>
+
+                <!-- Кнопка спуска затвора в стиле камеры iOS -->
+                <button onclick="captureFullscreenSnapshot()" class="ios-press w-20 h-20 rounded-full border-4 border-white p-1.5 flex items-center justify-center bg-black/30 backdrop-blur-sm shadow-2xl" title="Сделать фото">
+                    <span class="w-full h-full rounded-full bg-white hover:bg-emerald-300 transition-colors block"></span>
+                </button>
+
+                <button onclick="toggleReticleBright()" class="ios-press w-13 h-13 p-3.5 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-xl border border-white/15 flex items-center justify-center text-amber-300" title="Подсветка рамки">
+                    <i data-lucide="sun" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Панель после съёмки (Переснять / Распознать и решить) -->
+            <div id="fs-preview-controls" class="hidden max-w-md mx-auto flex items-center gap-3">
+                <button onclick="retakeFullscreenPhoto()" class="ios-press flex-1 py-3.5 px-5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-xl border border-white/15 text-white font-bold text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Переснять
+                </button>
+                <button onclick="confirmFullscreenPhotoAndSolve()" class="ios-press flex-[1.4] py-3.5 px-5 rounded-full bg-gradient-to-r from-brand-500 to-emerald-400 text-black font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Распознать и решить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Скрытый input для выбора файла из галереи -->
+    <input type="file" id="photo-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+
+    <!-- Шапка приложения в стиле iOS -->
+    <header class="sticky top-0 z-30 px-3 sm:px-6 pt-3">
+        <div class="max-w-6xl mx-auto ios-pill-bar rounded-[26px] px-4 py-2.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-500 via-purple-600 to-emerald-400 flex items-center justify-center text-white shadow-lg shadow-brand-600/30">
+                    <i data-lucide="atom" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-none">
+                            Решатель <span class="bg-gradient-to-r from-brand-400 to-emerald-300 bg-clip-text text-transparent">8 Класс</span>
+                        </h1>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/10 text-emerald-300 border border-white/10">iOS Glass</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-0.5 hidden sm:block">Алгебра • Геометрия • Физика • Химия • OCR + ИИ</p>
+                </div>
+            </div>
+
+            <!-- Десктопная навигация -->
+            <nav aria-label="Навигация по разделам" class="hidden md:flex items-center gap-1 bg-black/50 p-1 rounded-full border border-white/10">
+                <button type="button" data-tab="photo" onclick="switchTab('photo')" id="tab-photo" class="nav-tab ios-press flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-xs lg:text-sm bg-white text-black shadow-sm">
+                    <i data-lucide="camera" class="w-4 h-4"></i>
+                    <span>Фото и OCR</span>
+                </button>
+                <button type="button" data-tab="search" onclick="switchTab('search')" id="tab-search" class="nav-tab ios-press flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-xs lg:text-sm text-slate-300 hover:text-white">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                    <span>Формулы и Задачи</span>
+                </button>
+                <button type="button" data-tab="calc" onclick="switchTab('calc')" id="tab-calc" class="nav-tab ios-press flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-xs lg:text-sm text-slate-300 hover:text-white">
+                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                    <span>Калькулятор и Дроби</span>
+                </button>
+                <button type="button" data-tab="equations" onclick="switchTab('equations')" id="tab-equations" class="nav-tab ios-press flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-xs lg:text-sm text-slate-300 hover:text-white">
+                    <i data-lucide="function-square" class="w-4 h-4"></i>
+                    <span>Уравнения</span>
+                </button>
+            </nav>
+
+            <!-- Кнопка истории -->
+            <button type="button" data-action="toggle-history" onclick="toggleHistoryDrawer()" class="ios-press flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-slate-100 border border-white/12 font-semibold text-xs sm:text-sm">
+                <i data-lucide="history" class="w-4 h-4 text-brand-400"></i>
+                <span class="hidden sm:inline">История</span>
+                <span id="history-badge" class="bg-brand-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Мобильный плавающий док навигации в стиле iOS -->
+    <nav aria-label="Мобильная навигация" class="md:hidden fixed bottom-3 left-3 right-3 z-30">
+        <div class="ios-pill-bar rounded-[28px] px-2 py-1.5 grid grid-cols-4 gap-1">
+            <button type="button" data-tab="photo" onclick="switchTab('photo')" id="mob-tab-photo" class="mob-nav-tab ios-press flex flex-col items-center justify-center py-2 rounded-[22px] bg-white text-black font-bold text-[11px] gap-0.5">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span>Фото</span>
+            </button>
+            <button type="button" data-tab="search" onclick="switchTab('search')" id="mob-tab-search" class="mob-nav-tab ios-press flex flex-col items-center justify-center py-2 rounded-[22px] text-slate-400 font-medium text-[11px] gap-0.5">
+                <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                <span>Формулы</span>
+            </button>
+            <button type="button" data-tab="calc" onclick="switchTab('calc')" id="mob-tab-calc" class="mob-nav-tab ios-press flex flex-col items-center justify-center py-2 rounded-[22px] text-slate-400 font-medium text-[11px] gap-0.5">
+                <i data-lucide="calculator" class="w-4 h-4"></i>
+                <span>Дроби</span>
+            </button>
+            <button type="button" data-tab="equations" onclick="switchTab('equations')" id="mob-tab-equations" class="mob-nav-tab ios-press flex flex-col items-center justify-center py-2 rounded-[22px] text-slate-400 font-medium text-[11px] gap-0.5">
+                <i data-lucide="function-square" class="w-4 h-4"></i>
+                <span>Уравнения</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <main id="main-panels-container" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5">
+
+        <!-- ========================================================= -->
+        <!-- ВКЛАДКА 1: ПОЛНОЭКРАННАЯ КАМЕРА + OCR + ИИ + ЛОКАЛЬНЫЙ РЕШАТЕЛЬ -->
+        <!-- ========================================================= -->
+        <section id="view-photo" data-panel="photo" class="tab-view space-y-5">
+            <div class="glass-card p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-400/15 text-emerald-300 border border-emerald-400/25 mb-2">
+                            <i data-lucide="scan-text" class="w-3.5 h-3.5"></i> OCR Распознавание + ИИ + Локальный решатель
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Решение задач по фото и картинкам</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-1">Нажми «Сделать фото» для открытия камеры на весь экран, выбери картинку или вставь скриншот (<kbd class="px-1.5 py-0.5 rounded-lg bg-white/10 text-slate-200 border border-white/10 text-[11px]">Ctrl+V</kbd>).</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Левая зона: Карточка снимка, кнопки съёмки и распознанный текст (7 колонок) -->
+                    <div class="lg:col-span-7 flex flex-col gap-4">
+                        
+                        <!-- Крупные кнопки запуска полноэкранной камеры и галереи -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button onclick="openFullscreenCamera()" class="ios-press py-3.5 px-5 rounded-[22px] bg-gradient-to-r from-brand-500 via-indigo-500 to-emerald-400 text-black font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-brand-600/25">
+                                <i data-lucide="maximize-2" class="w-4 h-4"></i> Сделать фото (Весь экран)
+                            </button>
+                            <button onclick="document.getElementById('photo-input').click()" class="ios-press py-3.5 px-5 rounded-[22px] bg-white/10 hover:bg-white/15 backdrop-blur-xl border border-white/12 text-white font-bold text-sm flex items-center justify-center gap-2.5">
+                                <i data-lucide="folder-open" class="w-4 h-4 text-brand-400"></i> Выбрать из галереи
+                            </button>
+                        </div>
+
+                        <!-- Окно превью выбранного / сфотографированного изображения -->
+                        <div id="photo-stage" class="relative glass-subcard min-h-[240px] p-4 flex flex-col items-center justify-center overflow-hidden">
+                            <div id="upload-placeholder" class="flex flex-col items-center text-center py-6">
+                                <div class="w-16 h-16 rounded-[22px] bg-white/8 border border-white/12 flex items-center justify-center text-brand-400 mb-3">
+                                    <i data-lucide="camera" class="w-8 h-8"></i>
+                                </div>
+                                <p class="font-bold text-white text-sm sm:text-base">Фотография задачи ещё не выбрана</p>
+                                <p class="text-xs text-slate-400 mt-1 max-w-xs">Открой камеру на весь экран, загрузи фото из галереи или нажми на готовый пример справа</p>
+                            </div>
+
+                            <div id="image-preview-container" class="hidden relative w-full flex flex-col items-center justify-center">
+                                <img id="image-preview" src="" alt="Выбранное фото" class="max-h-64 rounded-[20px] object-contain border border-white/15 shadow-2xl">
+                                <div id="scanner-overlay" class="hidden absolute inset-0 rounded-[20px] overflow-hidden bg-indigo-950/35 backdrop-blur-[1px]">
+                                    <div class="scanner-line"></div>
+                                </div>
+                            </div>
+
+                            <!-- Индикатор статуса распознавания (OCR + ИИ) -->
+                            <div id="photo-pipeline-status" class="hidden w-full mt-3 px-3.5 py-2.5 rounded-2xl bg-black/65 border border-white/10 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 text-xs font-semibold text-emerald-300">
+                                    <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+                                    <span id="pipeline-status-text">Подготовка изображения...</span>
+                                </div>
+                                <span id="pipeline-progress-pct" class="font-mono text-xs font-bold text-white">0%</span>
+                            </div>
+                        </div>
+
+                        <!-- Блок распознанного текста (можно отредактировать перед решением!) -->
+                        <div class="glass-subcard p-4 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="ocr-recognized-text" class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                    Распознанный текст задачи (можно подправить)
+                                </label>
+                                <button onclick="solveRecognizedTextNow()" class="ios-press text-xs font-bold px-3 py-1.5 rounded-full bg-white/12 hover:bg-white/20 text-emerald-300 border border-white/10 flex items-center gap-1">
+                                    <i data-lucide="play" class="w-3 h-3"></i> Решить текст
+                                </button>
+                            </div>
+                            <textarea id="ocr-recognized-text" rows="2" placeholder="Здесь появится текст с фото (OCR), либо впиши/исправь условие вручную и нажми «Решить текст»..." class="w-full px-3.5 py-2.5 rounded-2xl bg-black/65 border border-white/10 text-white placeholder-slate-500 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                        </div>
+
+                        <!-- Поле уточнения и главная кнопка запуска полного анализа фото -->
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <input type="text" id="photo-extra-prompt" placeholder="Уточнение (например: «Через дискриминант» или «В СИ»)" class="flex-1 px-4 py-3 rounded-[20px] border border-white/12 bg-black/65 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <button id="solve-photo-btn" onclick="solveUploadedPhoto()" disabled class="ios-press px-6 py-3 rounded-[20px] bg-gradient-to-r from-brand-500 to-emerald-400 hover:opacity-95 disabled:from-white/8 disabled:to-white/8 disabled:text-slate-500 disabled:cursor-not-allowed text-black font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shrink-0">
+                                <i data-lucide="wand-2" class="w-4 h-4"></i> Распознать и решить
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Правая зона: Быстрые демо-задачи по 4 предметам (5 колонок) -->
+                    <div class="lg:col-span-5 glass-subcard rounded-2xl p-4 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-3">
+                                <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+                                Протестируй ИИ на задачах 8 класса:
+                            </h3>
+                            <div class="space-y-2.5">
+                                <button onclick="runDemoSample(0)" class="w-full text-left p-3 rounded-xl bg-obsidian-900/90 hover:bg-slate-800 border border-slate-800 hover:border-brand-500/50 transition group">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-brand-400">Алгебра • Уравнение</span>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-500 group-hover:text-brand-400 transition"></i>
+                                    </div>
+                                    <p class="font-mono text-xs sm:text-sm font-semibold text-slate-200 mt-1">3x² − 11x − 4 = 0</p>
+                                </button>
+
+                                <button onclick="runDemoSample(1)" class="ios-press w-full text-left p-3.5 rounded-[20px] bg-white/5 hover:bg-white/10 border border-white/10 transition group">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400">Геометрия • Трапеция</span>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-500 group-hover:text-purple-400 transition"></i>
+                                    </div>
+                                    <p class="text-xs font-medium text-slate-200 mt-1">В прямоугольной трапеции основания 6 см и 14 см, высота 8 см. Найти площадь.</p>
+                                </button>
+
+                                <button onclick="runDemoSample(2)" class="ios-press w-full text-left p-3.5 rounded-[20px] bg-white/5 hover:bg-white/10 border border-white/10 transition group">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Физика • Теплота</span>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-500 group-hover:text-cyan-400 transition"></i>
+                                    </div>
+                                    <p class="text-xs font-medium text-slate-200 mt-1">Сколько теплоты нужно, чтобы нагреть 2 кг воды от 20°C до 100°C? (c = 4200 Дж/(кг·°C))</p>
+                                </button>
+
+                                <button onclick="runDemoSample(3)" class="ios-press w-full text-left p-3.5 rounded-[20px] bg-white/5 hover:bg-white/10 border border-white/10 transition group">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Химия • Количество вещества</span>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition"></i>
+                                    </div>
+                                    <p class="text-xs font-medium text-slate-200 mt-1">Найди массу и объём (н.у.) 0,5 моль углекислого газа CO₂.</p>
+                                </button>
+                            </div>
+                        </div>
+
+                        <p class="text-[11px] text-slate-400 mt-4 flex items-center gap-1.5">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                            Работает через OCR + ИИ, а при проблемах с сетью автоматически подключает локальный решатель 8 класса.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Блок результата -->
+                <div id="ai-result-box" class="hidden mt-6 pt-6 border-t border-white/10">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-full bg-emerald-400/15 text-emerald-300 flex items-center justify-center border border-emerald-400/30">
+                                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            </span>
+                            Пошаговое решение
+                        </h3>
+                        <button onclick="copyResultText('ai-result-content')" class="ios-press text-xs font-semibold text-slate-200 hover:text-white flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/12">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Копировать
+                        </button>
+                    </div>
+                    <div id="ai-result-content" class="glass-subcard rounded-[24px] p-5 text-slate-200 space-y-3 leading-relaxed text-sm sm:text-base">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ВКЛАДКА 2: РАСШИРЕННЫЙ ПОИСК ФОРМУЛ И ЗАДАЧ               -->
+        <!-- ========================================================= -->
+        <section id="view-search" data-panel="search" class="tab-view hidden space-y-6">
+            <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-xl space-y-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brand-500/15 text-brand-400 border border-brand-500/30 mb-2">
+                            <i data-lucide="database" class="w-3.5 h-3.5"></i> База знаний + ИИ-поиск по всем предметам
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-white">Умный поиск формул и типовых задач</h2>
+                        <p class="text-sm text-slate-400 mt-1">Алгебра, Геометрия, Физика и Химия за 8 класс. Нажми на формулу, чтобы подставить свои числа!</p>
+                    </div>
+
+                    <!-- Переключатель типа: Формулы / Примеры задач -->
+                    <div class="flex bg-obsidian-950 p-1 rounded-xl border border-slate-800 self-start">
+                        <button onclick="setSearchContentType('all')" id="stype-all" class="stype-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 text-white transition">Всё</button>
+                        <button onclick="setSearchContentType('formula')" id="stype-formula" class="stype-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Формулы</button>
+                        <button onclick="setSearchContentType('task')" id="stype-task" class="stype-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Примеры задач</button>
+                    </div>
+                </div>
+
+                <!-- Поисковая строка -->
+                <div class="relative">
+                    <i data-lucide="search" class="w-5 h-5 text-brand-400 absolute left-4 top-3.5"></i>
+                    <input type="text" id="global-formula-search" oninput="renderFormulaDatabase()" placeholder="Введи название, символ или тему: закон Ома, молярная масса, дискриминант, трапеция, Q=cm..." class="w-full pl-12 pr-12 py-3.5 rounded-2xl border border-slate-700 bg-obsidian-950/90 text-white placeholder-slate-500 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-inner">
+                    <button id="clear-search-btn" onclick="clearFormulaSearch()" class="hidden absolute right-3.5 top-3 p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Фильтр по предметам -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <button onclick="setSubjectFilter('all')" id="subj-all" class="subj-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 text-white shrink-0 transition">
+                        Все предметы
+                    </button>
+                    <button onclick="setSubjectFilter('algebra')" id="subj-algebra" class="subj-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700/80 shrink-0 transition flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400"></span> Алгебра
+                    </button>
+                    <button onclick="setSubjectFilter('geometry')" id="subj-geometry" class="subj-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700/80 shrink-0 transition flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-purple-400"></span> Геометрия
+                    </button>
+                    <button onclick="setSubjectFilter('physics')" id="subj-physics" class="subj-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700/80 shrink-0 transition flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400"></span> Физика
+                    </button>
+                    <button onclick="setSubjectFilter('chemistry')" id="subj-chemistry" class="subj-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700/80 shrink-0 transition flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Химия
+                    </button>
+                </div>
+
+                <!-- Плашка быстрого ИИ-поиска (появляется при вводе запроса) -->
+                <div id="ai-search-banner" class="hidden p-4 rounded-2xl bg-gradient-to-r from-brand-900/40 via-purple-900/30 to-emerald-900/30 border border-brand-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-brand-500/20 text-brand-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-white">Не нашёл нужную формулу или задачу в списке?</p>
+                            <p class="text-xs text-slate-400">ИИ мгновенно найдёт формулу, расшифрует все буквы, единицы СИ и покажет пример!</p>
+                        </div>
+                    </div>
+                    <button onclick="askAIForFormulaOrTask()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs sm:text-sm shrink-0 shadow-md transition flex items-center gap-1.5">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i> Найти «<span id="ai-search-query-label">...</span>» через ИИ
+                    </button>
+                </div>
+
+                <!-- Блок ответа от ИИ-поиска формул -->
+                <div id="ai-formula-result-box" class="hidden p-5 rounded-2xl bg-obsidian-950 border border-brand-500/40 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-400 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i> Ответ ИИ-справочника
+                        </span>
+                        <button onclick="document.getElementById('ai-formula-result-box').classList.add('hidden')" class="text-slate-400 hover:text-white">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="ai-formula-result-content" class="text-sm sm:text-base text-slate-200 space-y-2 leading-relaxed"></div>
+                </div>
+
+                <!-- Сетка найденных карточек формул и задач -->
+                <div id="formula-results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Карточки рендерятся через JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ВКЛАДКА 3: КАЛЬКУЛЯТОР И КОНСТРУКТОР ДРОБЕЙ               -->
+        <!-- ========================================================= -->
+        <section id="view-calc" data-panel="calc" class="tab-view hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Левая колонка: Инженерный калькулятор (7 колонок) -->
+                <div class="lg:col-span-7 glass-card rounded-3xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="font-bold text-lg text-white flex items-center gap-2">
+                            <i data-lucide="calculator" class="w-5 h-5 text-brand-400"></i>
+                            Алгебраический калькулятор
+                        </h2>
+                        <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-brand-500/15 text-brand-400 border border-brand-500/30">Корни • Степени • Модуль</span>
+                    </div>
+
+                    <!-- Дисплей калькулятора -->
+                    <div class="bg-obsidian-950 border border-slate-800 text-white rounded-2xl p-4 mb-4 shadow-inner">
+                        <div id="calc-expression" class="text-slate-400 font-mono text-sm min-h-[22px] text-right overflow-x-auto whitespace-nowrap"></div>
+                        <div id="calc-display" class="text-3xl sm:text-4xl font-mono font-bold text-right mt-1 overflow-x-auto whitespace-nowrap tracking-tight text-white">0</div>
+                        <div id="calc-fraction-hint" class="text-emerald-400 font-mono text-xs text-right mt-1 min-h-[18px]"></div>
+                    </div>
+
+                    <!-- Сетка кнопок -->
+                    <div class="grid grid-cols-5 gap-2">
+                        <!-- Ряд 1: Функции 8 класса -->
+                        <button onclick="calcInsert('sqrt(')" class="calc-btn py-3 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/25 text-brand-300 font-mono font-bold text-sm">√x</button>
+                        <button onclick="calcInsert('^2')" class="calc-btn py-3 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/25 text-brand-300 font-mono font-bold text-sm">x²</button>
+                        <button onclick="calcInsert('^')" class="calc-btn py-3 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/25 text-brand-300 font-mono font-bold text-sm">xʸ</button>
+                        <button onclick="calcInsert('abs(')" class="calc-btn py-3 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/25 text-brand-300 font-mono font-bold text-sm">|x|</button>
+                        <button onclick="calcClear()" class="calc-btn py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/30 text-rose-400 font-bold text-sm">AC</button>
+
+                        <!-- Ряд 2 -->
+                        <button onclick="calcInsert('(')" class="calc-btn py-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-mono font-bold text-base">(</button>
+                        <button onclick="calcInsert(')')" class="calc-btn py-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-mono font-bold text-base">)</button>
+                        <button onclick="calcInsert('pi')" class="calc-btn py-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-mono font-bold text-base">π</button>
+                        <button onclick="calcBackspace()" class="calc-btn py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/25 text-amber-400 font-bold text-sm flex items-center justify-center">
+                            <i data-lucide="delete" class="w-5 h-5"></i>
+                        </button>
+                        <button onclick="calcInsert('/')" class="calc-btn py-3 rounded-xl bg-brand-600/30 hover:bg-brand-600/40 text-brand-300 font-mono font-bold text-lg">÷</button>
+
+                        <!-- Ряд 3 -->
+                        <button onclick="calcInsert('7')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">7</button>
+                        <button onclick="calcInsert('8')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">8</button>
+                        <button onclick="calcInsert('9')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">9</button>
+                        <button onclick="calcInsert('%')" class="calc-btn py-3.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-mono font-bold text-base">%</button>
+                        <button onclick="calcInsert('*')" class="calc-btn py-3.5 rounded-xl bg-brand-600/30 hover:bg-brand-600/40 text-brand-300 font-mono font-bold text-lg">×</button>
+
+                        <!-- Ряд 4 -->
+                        <button onclick="calcInsert('4')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">4</button>
+                        <button onclick="calcInsert('5')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">5</button>
+                        <button onclick="calcInsert('6')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">6</button>
+                        <button onclick="simplifyRootFromCalc()" title="Вынести множитель из-под корня" class="calc-btn py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 font-bold text-xs">√ упрост.</button>
+                        <button onclick="calcInsert('-')" class="calc-btn py-3.5 rounded-xl bg-brand-600/30 hover:bg-brand-600/40 text-brand-300 font-mono font-bold text-lg">−</button>
+
+                        <!-- Ряд 5 -->
+                        <button onclick="calcInsert('1')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">1</button>
+                        <button onclick="calcInsert('2')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">2</button>
+                        <button onclick="calcInsert('3')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">3</button>
+                        <button onclick="calcInsert('0')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">0</button>
+                        <button onclick="calcInsert('+')" class="calc-btn py-3.5 rounded-xl bg-brand-600/30 hover:bg-brand-600/40 text-brand-300 font-mono font-bold text-lg">+</button>
+
+                        <!-- Ряд 6 -->
+                        <button onclick="calcInsert('.')" class="calc-btn py-3.5 rounded-xl bg-obsidian-950/90 hover:bg-slate-800 border border-slate-800 text-white font-mono font-bold text-lg">.</button>
+                        <button onclick="calcNegate()" class="calc-btn py-3.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-mono font-bold text-base">±</button>
+                        <button onclick="calcCalculate()" class="col-span-3 calc-btn py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-emerald-500 hover:from-brand-500 hover:to-emerald-400 text-white font-bold text-lg shadow-lg shadow-brand-600/25">=</button>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Калькулятор обыкновенных и смешанных дробей (5 колонок) -->
+                <div class="lg:col-span-5 glass-card rounded-3xl p-5 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="font-bold text-lg text-white flex items-center gap-2">
+                                <i data-lucide="divide" class="w-5 h-5 text-emerald-400"></i>
+                                Калькулятор дробей
+                            </h2>
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">С ходом решения</span>
+                        </div>
+
+                        <!-- Ввод двух смешанных дробей -->
+                        <div class="bg-obsidian-950/80 rounded-2xl p-4 border border-slate-800 flex items-center justify-center gap-2 sm:gap-3">
+                            <!-- Дробь 1 -->
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="f1-whole" placeholder="0" class="w-12 h-12 text-center font-mono font-bold text-lg rounded-xl border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" title="Целая часть">
+                                <div class="flex flex-col gap-1.5 w-14">
+                                    <input type="number" id="f1-num" value="3" class="w-full h-10 text-center font-mono font-bold text-base rounded-lg border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" title="Числитель">
+                                    <div class="h-0.5 bg-slate-500 rounded-full"></div>
+                                    <input type="number" id="f1-den" value="4" class="w-full h-10 text-center font-mono font-bold text-base rounded-lg border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" title="Знаменатель">
+                                </div>
+                            </div>
+
+                            <!-- Знак операции -->
+                            <select id="frac-op" class="h-12 px-2.5 rounded-xl bg-brand-600 text-white font-bold text-lg focus:outline-none cursor-pointer shadow-md">
+                                <option value="+">+</option>
+                                <option value="-">−</option>
+                                <option value="*">×</option>
+                                <option value="/">÷</option>
+                            </select>
+
+                            <!-- Дробь 2 -->
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="f2-whole" placeholder="0" class="w-12 h-12 text-center font-mono font-bold text-lg rounded-xl border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" title="Целая часть">
+                                <div class="flex flex-col gap-1.5 w-14">
+                                    <input type="number" id="f2-num" value="5" class="w-full h-10 text-center font-mono font-bold text-base rounded-lg border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" title="Числитель">
+                                    <div class="h-0.5 bg-slate-500 rounded-full"></div>
+                                    <input type="number" id="f2-den" value="6" class="w-full h-10 text-center font-mono font-bold text-base rounded-lg border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" title="Знаменатель">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="calculateFractions()" class="w-full mt-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                            <i data-lucide="play" class="w-4 h-4"></i> Вычислить и расписать шаги
+                        </button>
+
+                        <!-- Результат вычисления дробей -->
+                        <div id="fraction-result" class="mt-4 bg-obsidian-950/70 border border-slate-800 rounded-2xl p-4 space-y-2.5 text-sm">
+                            <p class="text-slate-500 text-xs text-center">Введите дроби и нажмите «Вычислить»</p>
+                        </div>
+                    </div>
+
+                    <!-- Быстрое сокращение одной дроби -->
+                    <div class="mt-4 pt-4 border-t border-slate-800">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Быстро сократить дробь:</p>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="simp-num" placeholder="36" class="w-20 px-3 py-2 rounded-xl border border-slate-700 bg-obsidian-950 text-white font-mono text-sm text-center">
+                            <span class="font-bold text-slate-500">/</span>
+                            <input type="number" id="simp-den" placeholder="48" class="w-20 px-3 py-2 rounded-xl border border-slate-700 bg-obsidian-950 text-white font-mono text-sm text-center">
+                            <button onclick="simplifySingleFraction()" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs transition">Сократить</button>
+                        </div>
+                        <div id="simp-single-out" class="text-xs font-medium text-brand-400 mt-2 min-h-[18px]"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ВКЛАДКА 4: РЕШАТЕЛЬ УРАВНЕНИЙ (8 КЛАСС)                   -->
+        <!-- ========================================================= -->
+        <section id="view-equations" data-panel="equations" class="tab-view hidden space-y-6">
+            <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-xl">
+                <div class="mb-5">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white">Решатель уравнений 8 класса</h2>
+                    <p class="text-sm text-slate-400 mt-1">Выбери тип уравнения или впиши его в свободной форме — получишь полный разбор с дискриминантом, ОДЗ и проверкой.</p>
+                </div>
+
+                <!-- Переключатель режимов уравнений -->
+                <div class="flex flex-wrap gap-2 mb-6">
+                    <button onclick="switchEqMode('quadratic')" id="eq-btn-quadratic" class="eq-mode-btn px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white shadow-md shadow-brand-600/20 transition">
+                        Квадратное (ax² + bx + c = 0)
+                    </button>
+                    <button onclick="switchEqMode('linear')" id="eq-btn-linear" class="eq-mode-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">
+                        Линейное (ax + b = c)
+                    </button>
+                    <button onclick="switchEqMode('system')" id="eq-btn-system" class="eq-mode-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">
+                        Система 2×2
+                    </button>
+                    <button onclick="switchEqMode('smart')" id="eq-btn-smart" class="eq-mode-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i> Умный ввод (любое + ОДЗ)
+                    </button>
+                </div>
+
+                <!-- 1. Квадратное уравнение -->
+                <div id="eq-panel-quadratic" class="eq-panel space-y-4">
+                    <div class="bg-obsidian-950/80 p-4 sm:p-5 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-lg">
+                        <input type="number" id="quad-a" value="2" class="w-16 sm:w-20 h-12 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <span class="font-bold text-slate-300">x² +</span>
+                        <input type="number" id="quad-b" value="-5" class="w-16 sm:w-20 h-12 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <span class="font-bold text-slate-300">x +</span>
+                        <input type="number" id="quad-c" value="2" class="w-16 sm:w-20 h-12 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <span class="font-bold text-slate-300">= 0</span>
+                    </div>
+                    <button onclick="solveQuadratic()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition">
+                        Решить через дискриминант и теорему Виета
+                    </button>
+                </div>
+
+                <!-- 2. Линейное уравнение -->
+                <div id="eq-panel-linear" class="eq-panel hidden space-y-4">
+                    <div class="bg-obsidian-950/80 p-4 sm:p-5 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-lg">
+                        <input type="number" id="lin-a" value="4" class="w-16 sm:w-20 h-12 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <span class="font-bold text-slate-300">x +</span>
+                        <input type="number" id="lin-b" value="-7" class="w-16 sm:w-20 h-12 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <span class="font-bold text-slate-300">=</span>
+                        <input type="number" id="lin-c" value="13" class="w-16 sm:w-20 h-12 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <button onclick="solveLinear()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition">
+                        Решить линейное уравнение
+                    </button>
+                </div>
+
+                <!-- 3. Система двух линейных уравнений -->
+                <div id="eq-panel-system" class="eq-panel hidden space-y-4">
+                    <div class="bg-obsidian-950/80 p-4 sm:p-5 rounded-2xl border border-slate-800 flex flex-col items-center gap-3 font-mono text-base sm:text-lg">
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="sys-a1" value="2" class="w-14 sm:w-16 h-11 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white">
+                            <span>x +</span>
+                            <input type="number" id="sys-b1" value="3" class="w-14 sm:w-16 h-11 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white">
+                            <span>y =</span>
+                            <input type="number" id="sys-c1" value="12" class="w-14 sm:w-16 h-11 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="sys-a2" value="3" class="w-14 sm:w-16 h-11 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white">
+                            <span>x +</span>
+                            <input type="number" id="sys-b2" value="-1" class="w-14 sm:w-16 h-11 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white">
+                            <span>y =</span>
+                            <input type="number" id="sys-c2" value="7" class="w-14 sm:w-16 h-11 text-center font-bold rounded-xl border border-slate-700 bg-obsidian-900 text-white">
+                        </div>
+                    </div>
+                    <button onclick="solveSystem()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition">
+                        Решить систему уравнений
+                    </button>
+                </div>
+
+                <!-- 4. Умный ввод любого уравнения -->
+                <div id="eq-panel-smart" class="eq-panel hidden space-y-4">
+                    <div class="bg-obsidian-950/80 p-4 rounded-2xl border border-slate-800 space-y-3">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Впиши любое уравнение (линейное, квадратное или дробно-рациональное):</label>
+                        <input type="text" id="smart-eq-input" value="(x + 3) / (x - 2) = 2" placeholder="Например: x^2 - 7x + 10 = 0 или (x+1)/2 = 4" class="w-full px-4 py-3.5 rounded-xl border border-slate-700 bg-obsidian-900 text-white font-mono text-base font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <div class="flex flex-wrap gap-2 text-xs">
+                            <span class="text-slate-500">Примеры:</span>
+                            <button onclick="document.getElementById('smart-eq-input').value='x^2 - 9x + 14 = 0'" class="text-brand-400 hover:underline font-mono">x^2 - 9x + 14 = 0</button>
+                            <button onclick="document.getElementById('smart-eq-input').value='(2x - 1)/3 = (x + 4)/2'" class="text-brand-400 hover:underline font-mono">(2x - 1)/3 = (x + 4)/2</button>
+                            <button onclick="document.getElementById('smart-eq-input').value='5/(x - 1) - 3/(x + 1) = 1'" class="text-brand-400 hover:underline font-mono">5/(x - 1) - 3/(x + 1) = 1</button>
+                        </div>
+                    </div>
+                    <button onclick="solveSmartEquation()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-brand-600 to-emerald-500 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> Решить подробно с ОДЗ
+                    </button>
+                </div>
+
+                <!-- Блок вывода пошагового решения уравнения -->
+                <div id="eq-solution-box" class="hidden mt-6 pt-6 border-t border-slate-800">
+                    <h3 class="text-lg font-bold text-white mb-3 flex items-center gap-2">
+                        <i data-lucide="list-checks" class="w-5 h-5 text-brand-400"></i>
+                        Подробное решение:
+                    </h3>
+                    <div id="eq-solution-content" class="bg-obsidian-950/80 rounded-2xl p-5 border border-slate-800 space-y-3 text-slate-200 text-sm sm:text-base leading-relaxed"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Боковая панель истории решений (Drawer) -->
+    <div id="history-backdrop" onclick="toggleHistoryDrawer()" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+    <aside id="history-drawer" class="fixed top-0 right-0 bottom-0 w-full max-w-md bg-obsidian-900 border-l border-slate-800 z-50 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                <i data-lucide="history" class="w-5 h-5 text-brand-400"></i>
+                История решений
+            </h3>
+            <div class="flex items-center gap-2">
+                <button onclick="clearHistory()" class="text-xs font-semibold text-rose-400 hover:bg-rose-500/15 px-2.5 py-1.5 rounded-lg transition">Очистить</button>
+                <button onclick="toggleHistoryDrawer()" class="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+        <div id="history-list" class="flex-1 overflow-y-auto p-4 space-y-3">
+            <p class="text-sm text-slate-500 text-center py-10">Здесь появятся твои решённые примеры и уравнения</p>
+        </div>
+    </aside>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT ЛОГИКА ПРИЛОЖЕНИЯ                              -->
+    <!-- ========================================================= -->
+    <script>
+        // =========================================================
+        // 0. НАДЁЖНАЯ НАВИГАЦИЯ МЕЖДУ ПАНЕЛЯМИ, СОСТОЯНИЕ И ИСТОРИЯ
+        // =========================================================
+        const VALID_TABS = ['photo', 'search', 'calc', 'equations'];
+        const TAB_TITLES = {
+            photo: 'Фото и OCR',
+            search: 'Формулы и Задачи',
+            calc: 'Калькулятор и Дроби',
+            equations: 'Уравнения'
+        };
+
+        let activeTabId = 'photo';
+        let currentSubjectFilter = 'all';
+        let currentSearchType = 'all';
+        let historyItems = [];
+
+        function safeRefreshIcons() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (_) {
+                // Игнорируем сбой рендера иконок при медленной сети
+            }
+        }
+
+        function safeRenderMath(el) {
+            try {
+                if (typeof window.renderMathInElement === 'function' && el) {
+                    window.renderMathInElement(el, {
+                        delimiters: [
+                            { left: '$$', right: '$$', display: true },
+                            { left: '$', right: '$', display: false }
+                        ],
+                        throwOnError: false
+                    });
+                }
+            } catch (_) {
+                // Игнорируем ошибку KaTeX при медленной загрузке
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-msg');
+            const iconEl = document.getElementById('toast-icon');
+            if (!toast || !msgEl) return;
+
+            msgEl.textContent = message;
+            if (iconEl) {
+                iconEl.setAttribute('data-lucide', type === 'error' ? 'alert-circle' : (type === 'success' ? 'check-circle-2' : 'info'));
+            }
+            safeRefreshIcons();
+
+            toast.classList.remove('-translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toast.classList.add('-translate-y-24', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2600);
+        }
+
+        /**
+         * Единая надёжная функция переключения панели задач
+         */
+        function switchTab(tabId) {
+            try {
+                const targetTab = VALID_TABS.includes(tabId) ? tabId : 'photo';
+                activeTabId = targetTab;
+
+                if (targetTab !== 'photo') {
+                    stopLiveCamera();
+                }
+
+                // 1. Показываем только выбранную панель и скрываем остальные
+                const panels = document.querySelectorAll('.tab-view, [data-panel]');
+                panels.forEach(panel => {
+                    const panelKey = panel.getAttribute('data-panel') || (panel.id || '').replace(/^view-/, '');
+                    const isMatch = panelKey === targetTab;
+                    panel.classList.toggle('hidden', !isMatch);
+                    panel.setAttribute('aria-hidden', String(!isMatch));
+                });
+
+                // 2. Подсвечиваем активную вкладку в десктопной навигации
+                document.querySelectorAll('.nav-tab').forEach(btn => {
+                    const btnTab = btn.getAttribute('data-tab') || (btn.id || '').replace(/^tab-/, '');
+                    const isActive = btnTab === targetTab;
+                    btn.setAttribute('aria-current', isActive ? 'page' : 'false');
+                    if (isActive) {
+                        btn.classList.add('bg-white', 'text-black', 'shadow-sm');
+                        btn.classList.remove('text-slate-300', 'hover:text-white');
+                    } else {
+                        btn.classList.remove('bg-white', 'text-black', 'shadow-sm');
+                        btn.classList.add('text-slate-300', 'hover:text-white');
+                    }
+                });
+
+                // 3. Подсвечиваем активную вкладку в мобильном доке
+                document.querySelectorAll('.mob-nav-tab').forEach(btn => {
+                    const btnTab = btn.getAttribute('data-tab') || (btn.id || '').replace(/^mob-tab-/, '');
+                    const isActive = btnTab === targetTab;
+                    btn.setAttribute('aria-current', isActive ? 'page' : 'false');
+                    if (isActive) {
+                        btn.classList.add('bg-white', 'text-black', 'font-bold');
+                        btn.classList.remove('text-slate-400', 'font-medium');
+                    } else {
+                        btn.classList.remove('bg-white', 'text-black', 'font-bold');
+                        btn.classList.add('text-slate-400', 'font-medium');
+                    }
+                });
+
+                // 4. Обновляем динамическое содержимое выбранной панели при необходимости
+                if (targetTab === 'search') {
+                    renderFormulaDatabase();
+                }
+
+                safeRefreshIcons();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (err) {
+                // Защитный откат на случай любого сбоя
+                const fallbackPanel = document.getElementById('view-' + (VALID_TABS.includes(tabId) ? tabId : 'photo'));
+                document.querySelectorAll('.tab-view').forEach(p => p.classList.add('hidden'));
+                if (fallbackPanel) fallbackPanel.classList.remove('hidden');
+            }
+        }
+
+        function toggleHistoryDrawer() {
+            const drawer = document.getElementById('history-drawer');
+            const backdrop = document.getElementById('history-backdrop');
+            if (!drawer || !backdrop) return;
+            const isClosed = drawer.classList.contains('translate-x-full');
+            if (isClosed) {
+                backdrop.classList.remove('hidden');
+                requestAnimationFrame(() => drawer.classList.remove('translate-x-full'));
+                renderHistoryList();
+            } else {
+                drawer.classList.add('translate-x-full');
+                setTimeout(() => backdrop.classList.add('hidden'), 260);
+            }
+        }
+
+        function saveHistoryToStorage() {
+            try {
+                localStorage.setItem('calc_8_grade_history_v1', JSON.stringify(historyItems.slice(0, 40)));
+            } catch (_) {}
+        }
+
+        function loadHistoryFromStorage() {
+            try {
+                const raw = localStorage.getItem('calc_8_grade_history_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) historyItems = parsed;
+                }
+            } catch (_) {
+                historyItems = [];
+            }
+            updateHistoryBadge();
+        }
+
+        function updateHistoryBadge() {
+            const badge = document.getElementById('history-badge');
+            if (badge) badge.textContent = String(historyItems.length);
+        }
+
+        function addToHistory(category, query, summary) {
+            historyItems.unshift({
+                id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                category,
+                query,
+                summary,
+                time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+            });
+            historyItems = historyItems.slice(0, 40);
+            saveHistoryToStorage();
+            updateHistoryBadge();
+        }
+
+        function renderHistoryList() {
+            const list = document.getElementById('history-list');
+            if (!list) return;
+            if (!historyItems.length) {
+                list.innerHTML = '<p class="text-sm text-slate-500 text-center py-10">Здесь появятся твои решённые примеры и уравнения</p>';
+                return;
+            }
+            list.innerHTML = historyItems.map(item => `
+                <div class="p-3.5 rounded-2xl bg-obsidian-950/90 border border-slate-800 space-y-1">
+                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                        <span class="font-bold text-brand-400">${item.category}</span>
+                        <span>${item.time}</span>
+                    </div>
+                    <p class="font-mono text-xs text-slate-200 break-words">${item.query}</p>
+                    <p class="text-xs text-emerald-400">${item.summary}</p>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            historyItems = [];
+            saveHistoryToStorage();
+            updateHistoryBadge();
+            renderHistoryList();
+        }
+
+        function copyResultText(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const text = (el.innerText || '').trim();
+            if (!text) return;
+            const area = document.createElement('textarea');
+            area.value = text;
+            document.body.appendChild(area);
+            area.select();
+            try {
+                document.execCommand('copy');
+                showToast('Решение скопировано в буфер обмена', 'success');
+            } catch (_) {
+                showToast('Не удалось скопировать текст', 'error');
+            }
+            document.body.removeChild(area);
+        }
+
+        // Делегирование событий клика по вкладкам и действиям (работает даже при динамическом перерендере)
+        document.addEventListener('click', function(e) {
+            const tabTrigger = e.target.closest('[data-tab]');
+            if (tabTrigger) {
+                e.preventDefault();
+                const tabName = tabTrigger.getAttribute('data-tab');
+                switchTab(tabName);
+                return;
+            }
+            const actionTrigger = e.target.closest('[data-action="toggle-history"]');
+            if (actionTrigger) {
+                e.preventDefault();
+                toggleHistoryDrawer();
+            }
+        });
+
+        // Вставка скриншота из буфера обмена (Ctrl+V / Cmd+V)
+        document.addEventListener('paste', function(e) {
+            const items = e.clipboardData?.items;
+            if (!items) return;
+            for (const item of items) {
+                if (item.type && item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (file) {
+                        switchTab('photo');
+                        handleImageFile(file);
+                        break;
+                    }
+                }
+            }
+        });
+
+        // База формул и типовых задач за 8 класс (Алгебра, Геометрия, Физика, Химия)
+        const KNOWLEDGE_BASE = [
+            {
+                id: 'alg-discriminant',
+                subject: 'algebra',
+                type: 'formula',
+                title: 'Дискриминант и корни квадратного уравнения',
+                formulaTex: 'D = b^2 - 4ac, \\quad x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}',
+                description: 'Для уравнения ax² + bx + c = 0 (a ≠ 0): при D > 0 два корня, при D = 0 один корень (−b/2a), при D < 0 действительных корней нет.',
+                tags: 'дискриминант квадратное уравнение корни виета алгебра',
+                vars: [
+                    { key: 'a', label: 'a', default: 1 },
+                    { key: 'b', label: 'b', default: -5 },
+                    { key: 'c', label: 'c', default: 6 }
+                ],
+                compute: ({ a, b, c }) => {
+                    if (a === 0) return 'a ≠ 0';
+                    const d = b * b - 4 * a * c;
+                    if (d < 0) return `D = ${d} (корней нет)`;
+                    if (d === 0) return `D = 0, x = ${Math.round((-b / (2 * a)) * 1000) / 1000}`;
+                    const x1 = Math.round(((-b - Math.sqrt(d)) / (2 * a)) * 1000) / 1000;
+                    const x2 = Math.round(((-b + Math.sqrt(d)) / (2 * a)) * 1000) / 1000;
+                    return `D = ${d}, x₁ = ${x1}, x₂ = ${x2}`;
+                }
+            },
+            {
+                id: 'alg-vieta',
+                subject: 'algebra',
+                type: 'formula',
+                title: 'Теорема Виета для приведённого уравнения',
+                formulaTex: 'x^2 + px + q = 0 \\implies x_1 + x_2 = -p, \\quad x_1 \\cdot x_2 = q',
+                description: 'Позволяет быстро устно подбирать целые корни квадратного уравнения без вычисления дискриминанта.',
+                tags: 'виета теорема корни сумма произведение алгебра'
+            },
+            {
+                id: 'alg-fsu',
+                subject: 'algebra',
+                type: 'formula',
+                title: 'Формулы сокращённого умножения (ФСУ)',
+                formulaTex: '(a \\pm b)^2 = a^2 \\pm 2ab + b^2, \\quad a^2 - b^2 = (a-b)(a+b)',
+                description: 'Применяются для разложения многочленов на множители, упрощения дробей и рациональных выражений.',
+                tags: 'фсу квадрат суммы разности разность квадратов алгебра'
+            },
+            {
+                id: 'geom-pythagoras',
+                subject: 'geometry',
+                type: 'formula',
+                title: 'Теорема Пифагора',
+                formulaTex: 'a^2 + b^2 = c^2',
+                description: 'В прямоугольном треугольнике квадрат гипотенузы c равен сумме квадратов катетов a и b.',
+                tags: 'пифагор гипотенуза катет прямоугольный треугольник геометрия',
+                vars: [
+                    { key: 'a', label: 'Катет a', default: 3 },
+                    { key: 'b', label: 'Катет b', default: 4 }
+                ],
+                compute: ({ a, b }) => `c = ${Math.round(Math.sqrt(a * a + b * b) * 1000) / 1000}`
+            },
+            {
+                id: 'geom-trapezoid',
+                subject: 'geometry',
+                type: 'task',
+                title: 'Площадь трапеции и параллелограмма',
+                formulaTex: 'S_{\\text{трап}} = \\frac{a + b}{2} \\cdot h, \\quad S_{\\text{паралл}} = a \\cdot h',
+                description: 'Площадь трапеции равна произведению полусуммы её оснований a и b на высоту h.',
+                tags: 'трапеция площадь основания высота параллелограмм геометрия',
+                vars: [
+                    { key: 'a', label: 'Основание a', default: 6 },
+                    { key: 'b', label: 'Основание b', default: 14 },
+                    { key: 'h', label: 'Высота h', default: 8 }
+                ],
+                compute: ({ a, b, h }) => `S = ${Math.round(((a + b) / 2) * h * 1000) / 1000}`
+            },
+            {
+                id: 'geom-trig',
+                subject: 'geometry',
+                type: 'formula',
+                title: 'Синус, косинус и тангенс острого угла',
+                formulaTex: '\\sin\\alpha = \\frac{a}{c}, \\quad \\cos\\alpha = \\frac{b}{c}, \\quad \\operatorname{tg}\\alpha = \\frac{a}{b}',
+                description: 'a — противолежащий катет, b — прилежащий катет, c — гипотенуза в прямоугольном треугольнике.',
+                tags: 'синус косинус тангенс угол треугольник геометрия'
+            },
+            {
+                id: 'phys-ohm',
+                subject: 'physics',
+                type: 'formula',
+                title: 'Закон Ома для участка цепи',
+                formulaTex: 'I = \\frac{U}{R}, \\quad U = I \\cdot R, \\quad R = \\frac{U}{I}',
+                description: 'Сила тока I (в амперах, А) прямо пропорциональна напряжению U (в вольтах, В) и обратно пропорциональна сопротивлению R (в омах, Ом).',
+                tags: 'ом ток напряжение сопротивление цепь физика',
+                vars: [
+                    { key: 'u', label: 'U (В)', default: 12 },
+                    { key: 'r', label: 'R (Ом)', default: 4 }
+                ],
+                compute: ({ u, r }) => r === 0 ? 'R ≠ 0' : `I = ${Math.round((u / r) * 1000) / 1000} А`
+            },
+            {
+                id: 'phys-heat',
+                subject: 'physics',
+                type: 'task',
+                title: 'Количество теплоты при нагревании и охлаждении',
+                formulaTex: 'Q = c \\cdot m \\cdot (t_2 - t_1)',
+                description: 'Q — количество теплоты (Дж), c — удельная теплоёмкость (Дж/(кг·°C)), m — масса (кг), t₁ и t₂ — начальная и конечная температуры.',
+                tags: 'теплота нагревание теплоемкость масса температура физика',
+                vars: [
+                    { key: 'c', label: 'c (Дж/кг·°C)', default: 4200 },
+                    { key: 'm', label: 'm (кг)', default: 2 },
+                    { key: 'dt', label: 'Δt (°C)', default: 80 }
+                ],
+                compute: ({ c, m, dt }) => `Q = ${Math.round(c * m * dt * 100) / 100} Дж`
+            },
+            {
+                id: 'phys-power',
+                subject: 'physics',
+                type: 'formula',
+                title: 'Работа и мощность электрического тока',
+                formulaTex: 'A = U \\cdot I \\cdot t, \\quad P = U \\cdot I',
+                description: 'Работа тока A измеряется в джоулях (Дж), мощность P — в ваттах (Вт), время t — в секундах (с).',
+                tags: 'работа мощность электрический ток джоуль ватт физика'
+            },
+            {
+                id: 'chem-moles',
+                subject: 'chemistry',
+                type: 'formula',
+                title: 'Количество вещества, масса и объём газа (н.у.)',
+                formulaTex: '\\nu = \\frac{m}{M} = \\frac{V}{V_m} = \\frac{N}{N_A}',
+                description: 'ν — количество вещества (моль), m — масса (г), M — молярная масса (г/моль), при н.у. молярный объём газа Vₘ = 22,4 л/моль.',
+                tags: 'моль молярная масса объем газ н у химия',
+                vars: [
+                    { key: 'nu', label: 'ν (моль)', default: 0.5 },
+                    { key: 'M', label: 'M (г/моль)', default: 44 }
+                ],
+                compute: ({ nu, M }) => `m = ${Math.round(nu * M * 1000) / 1000} г; V = ${Math.round(nu * 22.4 * 1000) / 1000} л`
+            },
+            {
+                id: 'chem-mass-fraction',
+                subject: 'chemistry',
+                type: 'task',
+                title: 'Массовая доля растворённого вещества',
+                formulaTex: 'w = \\frac{m_{\\text{в-ва}}}{m_{\\text{р-ра}}}, \\quad w\\% = \\frac{m_{\\text{в-ва}}}{m_{\\text{р-ра}}} \\cdot 100\\%',
+                description: 'Масса раствора равна сумме массы растворённого вещества и массы растворителя (обычно воды): m_р-ра = m_в-ва + m_воды.',
+                tags: 'массовая доля раствор концентрация масса химия',
+                vars: [
+                    { key: 'ms', label: 'm в-ва (г)', default: 20 },
+                    { key: 'mw', label: 'm воды (г)', default: 180 }
+                ],
+                compute: ({ ms, mw }) => {
+                    const total = ms + mw;
+                    if (total <= 0) return 'm > 0';
+                    return `w = ${Math.round((ms / total) * 10000) / 100}%`;
+                }
+            }
+        ];
+
+        // =========================================================
+        // 1. ПОЛНОЭКРАННАЯ КАМЕРА, OCR (TESSERACT.JS), ИИ И ЛОКАЛЬНЫЙ РЕШАТЕЛЬ
+        // =========================================================
+        let cameraStream = null;
+        let currentFacingMode = 'environment';
+        let uploadedImageBase64 = null;
+        let uploadedImageMime = 'image/jpeg';
+        let pendingFullscreenPhoto = false;
+
+        function openFullscreenCamera() {
+            const modal = document.getElementById('fullscreen-camera-modal');
+            const videoEl = document.getElementById('fs-camera-video');
+            const previewEl = document.getElementById('fs-photo-preview');
+            const capCtrl = document.getElementById('fs-capture-controls');
+            const prevCtrl = document.getElementById('fs-preview-controls');
+            const reticle = document.getElementById('fs-reticle');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            previewEl.classList.add('hidden');
+            videoEl.classList.remove('hidden');
+            reticle.classList.remove('hidden');
+            capCtrl.classList.remove('hidden');
+            prevCtrl.classList.add('hidden');
+            document.getElementById('fs-camera-hint').textContent = 'Помести пример, уравнение или условие задачи внутрь рамки';
+
+            lucide.createIcons();
+            startLiveCamera();
+        }
+
+        function closeFullscreenCamera() {
+            stopLiveCamera();
+            const modal = document.getElementById('fullscreen-camera-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingFullscreenPhoto = false;
+        }
+
+        async function startLiveCamera() {
+            const video = document.getElementById('fs-camera-video');
+            const hint = document.getElementById('fs-camera-hint');
+
+            stopLiveCamera();
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                hint.textContent = 'Камера недоступна в браузере — нажми иконку галереи слева внизу, чтобы выбрать фото.';
+                showToast('Камера недоступна — выбери фото из галереи', 'error');
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: currentFacingMode },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    },
+                    audio: false
+                });
+                video.srcObject = cameraStream;
+                video.classList.remove('hidden');
+            } catch (err) {
+                hint.textContent = 'Нет доступа к камере — нажми иконку галереи слева внизу для выбора снимка.';
+                showToast('Разреши доступ к камере или выбери фото', 'error');
+            }
+        }
+
+        function stopLiveCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            const video = document.getElementById('fs-camera-video');
+            if (video) {
+                video.srcObject = null;
+            }
+        }
+
+        function switchCameraFacing() {
+            currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+            startLiveCamera();
+        }
+
+        function toggleReticleBright() {
+            const frame = document.getElementById('reticle-frame');
+            frame.classList.toggle('border-amber-300');
+            frame.classList.toggle('bg-white/10');
+        }
+
+        /**
+         * Предварительная обработка изображения на canvas для повышения читаемости текста при OCR
+         */
+        function buildEnhancedContrastDataUrl(sourceImgOrVideo, width, height) {
+            const canvas = document.getElementById('camera-canvas');
+            const maxDim = 1600;
+            let targetW = width;
+            let targetH = height;
+            if (targetW > maxDim || targetH > maxDim) {
+                const ratio = Math.min(maxDim / targetW, maxDim / targetH);
+                targetW = Math.round(targetW * ratio);
+                targetH = Math.round(targetH * ratio);
+            }
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+            ctx.filter = 'contrast(135%) brightness(105%) grayscale(100%)';
+            ctx.drawImage(sourceImgOrVideo, 0, 0, targetW, targetH);
+            ctx.filter = 'none';
+            return canvas.toDataURL('image/jpeg', 0.92);
+        }
+
+        function captureFullscreenSnapshot() {
+            const video = document.getElementById('fs-camera-video');
+            const previewEl = document.getElementById('fs-photo-preview');
+            const flash = document.getElementById('flash-overlay');
+            const capCtrl = document.getElementById('fs-capture-controls');
+            const prevCtrl = document.getElementById('fs-preview-controls');
+            const reticle = document.getElementById('fs-reticle');
+
+            if (!video.videoWidth || !video.videoHeight) {
+                showToast('Камера ещё запускается или недоступна', 'info');
+                return;
+            }
+
+            flash.classList.remove('hidden');
+            flash.classList.add('camera-flash');
+            setTimeout(() => {
+                flash.classList.add('hidden');
+                flash.classList.remove('camera-flash');
+            }, 350);
+
+            const enhancedDataUrl = buildEnhancedContrastDataUrl(video, video.videoWidth, video.videoHeight);
+            uploadedImageBase64 = enhancedDataUrl.split(',')[1];
+            uploadedImageMime = 'image/jpeg';
+            pendingFullscreenPhoto = true;
+
+            stopLiveCamera();
+            video.classList.add('hidden');
+            reticle.classList.add('hidden');
+            previewEl.src = enhancedDataUrl;
+            previewEl.classList.remove('hidden');
+
+            capCtrl.classList.add('hidden');
+            prevCtrl.classList.remove('hidden');
+            document.getElementById('fs-camera-hint').textContent = 'Снимок готов — нажми «Распознать и решить» или «Переснять»';
+            document.getElementById('fs-camera-hint').parentElement.classList.remove('pointer-events-none');
+        }
+
+        function retakeFullscreenPhoto() {
+            pendingFullscreenPhoto = false;
+            openFullscreenCamera();
+        }
+
+        function confirmFullscreenPhotoAndSolve() {
+            const src = document.getElementById('fs-photo-preview').src;
+            applyImageToMainStage(src, 'image/jpeg');
+            closeFullscreenCamera();
+            solveUploadedPhoto();
+        }
+
+        function applyImageToMainStage(dataUrl, mimeType) {
+            uploadedImageMime = mimeType || 'image/jpeg';
+            uploadedImageBase64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+
+            document.getElementById('image-preview').src = dataUrl;
+            document.getElementById('upload-placeholder').classList.add('hidden');
+            document.getElementById('image-preview-container').classList.remove('hidden');
+            document.getElementById('solve-photo-btn').disabled = false;
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (file) handleImageFile(file);
+            event.target.value = '';
+        }
+
+        function handleImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const processedUrl = buildEnhancedContrastDataUrl(img, img.naturalWidth, img.naturalHeight);
+                    applyImageToMainStage(processedUrl, 'image/jpeg');
+                    if (!document.getElementById('fullscreen-camera-modal').classList.contains('hidden')) {
+                        closeFullscreenCamera();
+                    }
+                    showToast('Фото обработано и готово к распознаванию!', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setPipelineStatus(active, text, pct = 0) {
+            const box = document.getElementById('photo-pipeline-status');
+            const textEl = document.getElementById('pipeline-status-text');
+            const pctEl = document.getElementById('pipeline-progress-pct');
+            if (!active) {
+                box.classList.add('hidden');
+                return;
+            }
+            box.classList.remove('hidden');
+            textEl.textContent = text;
+            pctEl.textContent = `${Math.min(100, Math.max(0, Math.round(pct)))}%`;
+        }
+
+        /**
+         * Локальное распознавание текста (OCR) через Tesseract.js с таймаутом и нормализацией символов
+         */
+        async function runLocalOCR(dataUrl) {
+            if (typeof Tesseract === 'undefined') {
+                return '';
+            }
+            const ocrPromise = Tesseract.recognize(dataUrl, 'rus+eng', {
+                logger: (m) => {
+                    if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                        setPipelineStatus(true, 'Распознавание текста с фото (OCR)...', 15 + m.progress * 55);
+                    }
+                }
+            });
+
+            const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve(null), 14000));
+            try {
+                const res = await Promise.race([ocrPromise, timeoutPromise]);
+                const raw = res?.data?.text || '';
+                return raw
+                    .replace(/[|]/g, '1')
+                    .replace(/—/g, '-')
+                    .replace(/−/g, '-')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            } catch (err) {
+                return '';
+            }
+        }
+
+        /**
+         * Локальный умный решатель для 8 класса (работает даже без доступа к ИИ / офлайн)
+         */
+        function solveLocallyByHeuristics(problemText) {
+            const clean = (problemText || '').trim();
+            if (!clean) {
+                return `Шаг 1. Текст на изображении не удалось прочитать автоматически.\nШаг 2. Впиши условие или пример в поле «Распознанный текст задачи» выше и нажми «Решить текст».\nОтвет: укажи условие задачи в текстовом поле для точного вычисления.`;
+            }
+
+            // 1. Проверка квадратного уравнения вида ax^2 + bx + c = 0
+            const quadMatch = clean.replace(/\s+/g, '').match(/^([+-]?\d*\.?\d*)x(?:\^2|²)?([+-]\d*\.?\d*)x([+-]\d+\.?\d*)=0$/i);
+            if (quadMatch) {
+                const a = quadMatch[1] === '' || quadMatch[1] === '+' ? 1 : (quadMatch[1] === '-' ? -1 : parseFloat(quadMatch[1]));
+                const b = quadMatch[2] === '+' ? 1 : (quadMatch[2] === '-' ? -1 : parseFloat(quadMatch[2]));
+                const c = parseFloat(quadMatch[3]);
+                if (!isNaN(a) && !isNaN(b) && !isNaN(c) && a !== 0) {
+                    const D = b * b - 4 * a * c;
+                    if (D < 0) return `Найдено квадратное уравнение: ${a}x² + (${b})x + (${c}) = 0.\nШаг 1. D = b² − 4ac = ${D} < 0.\nОтвет: действительных корней нет.`;
+                    if (D === 0) {
+                        const x = -b / (2 * a);
+                        return `Найдено квадратное уравнение: ${a}x² + (${b})x + (${c}) = 0.\nШаг 1. D = 0, корень один: x = -b / (2a) = ${Math.round(x * 1000) / 1000}.\nОтвет: x = ${Math.round(x * 1000) / 1000}.`;
+                    }
+                    const x1 = (-b - Math.sqrt(D)) / (2 * a);
+                    const x2 = (-b + Math.sqrt(D)) / (2 * a);
+                    return `Найдено квадратное уравнение: ${a}x² + (${b})x + (${c}) = 0.\nШаг 1. D = (${b})² - 4·(${a})·(${c}) = ${D}.\nШаг 2. x₁ = ${Math.round(x1 * 1000) / 1000}, x₂ = ${Math.round(x2 * 1000) / 1000}.\nОтвет: x₁ = ${Math.round(x1 * 1000) / 1000}; x₂ = ${Math.round(x2 * 1000) / 1000}.`;
+                }
+            }
+
+            // 2. Проверка линейного уравнения вида ax + b = c
+            const linMatch = clean.replace(/\s+/g, '').match(/^([+-]?\d*\.?\d*)x([+-]\d+\.?\d*)?=([+-]?\d+\.?\d*)$/i);
+            if (linMatch) {
+                const a = linMatch[1] === '' || linMatch[1] === '+' ? 1 : (linMatch[1] === '-' ? -1 : parseFloat(linMatch[1]));
+                const b = linMatch[2] ? parseFloat(linMatch[2]) : 0;
+                const c = parseFloat(linMatch[3]);
+                if (!isNaN(a) && !isNaN(b) && !isNaN(c) && a !== 0) {
+                    const x = (c - b) / a;
+                    return `Найдено линейное уравнение: ${a}x + (${b}) = ${c}.\nШаг 1. ${a}x = ${c - b}.\nШаг 2. x = ${(c - b) / a}.\nОтвет: x = ${Math.round(x * 1000) / 1000}.`;
+                }
+            }
+
+            // 3. Проверка простого арифметического выражения
+            const mathCandidate = clean.replace(/×/g, '*').replace(/÷/g, '/').replace(/\^/g, '**').replace(/,/g, '.');
+            if (/^[0-9+\-*/().**\s]+$/.test(mathCandidate) && /[+\-*/]/.test(mathCandidate)) {
+                try {
+                    const val = Function('"use strict"; return (' + mathCandidate + ')')();
+                    if (typeof val === 'number' && Number.isFinite(val)) {
+                        const rounded = Math.round(val * 10000) / 10000;
+                        return `Распознано выражение: ${clean}\nШаг 1. Вычисляем по порядку действий.\nОтвет: ${rounded}.`;
+                    }
+                } catch (_) {}
+            }
+
+            // 4. Подбор по ключевым темам физики / химии / геометрии 8 класса
+            const low = clean.toLowerCase();
+            if (low.includes('ом') || low.includes('ток') || low.includes('напряжен') || low.includes('сопротивл')) {
+                return `Тема (Физика, 8 класс): Закон Ома для участка цепи.\nДано: проверь значения силы тока I (А), напряжения U (В) и сопротивления R (Ом) на фото.\nФормулы: I = U / R; U = I · R; R = U / I.\nОтвет: подставь числа из условия в формулу закона Ома (при необходимости исправь распознанный текст выше и нажми «Решить текст»).`;
+            }
+            if (low.includes('теплот') || low.includes('нагрет') || low.includes('охлад') || low.includes('4200')) {
+                return `Тема (Физика, 8 класс): Количество теплоты при нагревании/охлаждении.\nФормула: Q = c · m · (t₂ − t₁), где c — удельная теплоёмкость (для воды c = 4200 Дж/(кг·°C)), m — масса в кг.\nОтвет: подставь значения из условия и нажми «Решить текст».`;
+            }
+            if (low.includes('моль') || low.includes('масса') || low.includes('22,4') || low.includes('22.4') || low.includes('co2') || low.includes('h2o')) {
+                return `Тема (Химия, 8 класс): Количество вещества, масса и объём газа.\nФормулы: n = m / M; n = V / Vₘ (где при н.у. Vₘ = 22,4 л/моль).\nОтвет: проверь формулу вещества и числа в поле распознанного текста и нажми «Решить текст».`;
+            }
+            if (low.includes('трапец') || low.includes('пифагор') || low.includes('площад') || low.includes('треугольник')) {
+                return `Тема (Геометрия, 8 класс): Площади многоугольников и теорема Пифагора.\nОсновные формулы: S_трап = ((a + b) / 2) · h; S_треуг = (1/2) · a · h; c² = a² + b².\nОтвет: уточни числа в тексте задачи выше и нажми «Решить текст».`;
+            }
+
+            return `Распознанный текст: «${clean}».\nШаг 1. Определи величину, которую нужно найти, и запиши известные значения (в СИ для физики).\nШаг 2. Выбери нужную формулу из вкладки «Формулы» или отредактируй текст выше и нажми «Решить текст».\nОтвет: проверь распознанный текст в поле выше для точного расчёта.`;
+        }
+
+        // --- ВЫЗОВ GEMINI API ---
+        async function callGeminiAPI(partsArray) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `Ты — крутой, понятный и дружелюбный репетитор для ученика 8 класса по Алгебре, Геометрии, Физике и Химии.
+Твоя задача:
+1. Внимательно прочитать условие задачи, примера или формулы (с фото или текста).
+2. Если это задача по физике или химии — оформи «Дано:», «Перевод в СИ:» (если нужно), «Формулы:», «Решение:» и «Ответ:».
+3. Если это алгебра или геометрия — распиши решение ПО ШАГАМ (Шаг 1, Шаг 2 и т.д.) методами 8 класса (дискриминант, теорема Виета, ФСУ, корни, Пифагор, площади, подобие).
+4. Пиши чётко, без лишней воды, используй читаемые символы: √, ², ³, ×, ÷, ·, ≠, ≤, ≥, Δ, ρ, λ, ω, →.
+5. В самом конце чётко выдели строку: "Ответ: ..."`;
+
+            const payload = {
+                contents: [{ role: "user", parts: partsArray }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error('Пустой ответ');
+                    return text;
+                } catch (err) {
+                    if (attempt === delays.length) throw err;
+                    await new Promise(res => setTimeout(res, delays[attempt]));
+                }
+            }
+        }
+
+        function formatAIResponseToHTML(rawText) {
+            let safe = rawText
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+
+            safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-bold">$1</strong>');
+            safe = safe.replace(/(Ответ:.*)/g, '<div class="mt-3 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold">$1</div>');
+            return safe.split('\n').map(line => {
+                const trimmed = line.trim();
+                if (!trimmed) return '';
+                if (trimmed.startsWith('Шаг ') || trimmed.startsWith('Дано:')) {
+                    return `<div class="p-3 rounded-xl bg-obsidian-900/90 border border-slate-800">${trimmed}</div>`;
+                }
+                return `<p>${trimmed}</p>`;
+            }).join('');
+        }
+
+        async function solveUploadedPhoto() {
+            if (!uploadedImageBase64) {
+                showToast('Сначала сделай снимок или выбери фото', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('solve-photo-btn');
+            const scanner = document.getElementById('scanner-overlay');
+            const resultBox = document.getElementById('ai-result-box');
+            const resultContent = document.getElementById('ai-result-content');
+            const ocrTextarea = document.getElementById('ocr-recognized-text');
+            const extraNote = document.getElementById('photo-extra-prompt').value.trim();
+            const fullDataUrl = `data:${uploadedImageMime};base64,${uploadedImageBase64}`;
+
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Анализирую...';
+            scanner.classList.remove('hidden');
+            resultBox.classList.remove('hidden');
+            setPipelineStatus(true, 'Подготовка фото и запуск OCR...', 15);
+            resultContent.innerHTML = `
+                <div class="flex items-center gap-3 text-brand-400 font-medium py-3">
+                    <i data-lucide="sparkles" class="w-5 h-5 animate-pulse"></i>
+                    <span>Распознаю условие с изображения и готовлю пошаговое решение...</span>
+                </div>`;
+            lucide.createIcons();
+
+            try {
+                // Шаг 1: Локальное OCR-распознавание текста
+                const ocrText = await runLocalOCR(fullDataUrl);
+                if (ocrText) {
+                    ocrTextarea.value = ocrText;
+                }
+
+                // Шаг 2: Попытка мультимодального анализа изображения через Gemini API
+                setPipelineStatus(true, 'Отправляю снимок и текст на глубокий разбор...', 80);
+                const combinedContext = ocrText ? `Распознанный OCR-текст: "${ocrText}". ` : '';
+                const promptText = extraNote
+                    ? `${combinedContext}Распознай и подробно реши задачу с этого фото для 8 класса. Уточнение ученика: ${extraNote}`
+                    : `${combinedContext}Распознай и подробно реши задачу или пример с этого фото для 8 класса.`;
+
+                const replyText = await callGeminiAPI([
+                    { text: promptText },
+                    { inlineData: { mimeType: uploadedImageMime, data: uploadedImageBase64 } }
+                ]);
+
+                setPipelineStatus(true, 'Готово!', 100);
+                resultContent.innerHTML = formatAIResponseToHTML(replyText);
+                addToHistory('Фото + OCR + ИИ', ocrText || extraNote || 'Задача с фотографии', 'Решение готово');
+            } catch (error) {
+                // Шаг 3: Надёжный локальный фолбэк, если ИИ-сервис недоступен
+                const currentText = ocrTextarea.value.trim();
+                const localReply = solveLocallyByHeuristics(currentText);
+                setPipelineStatus(true, 'Использован локальный решатель 8 класса', 100);
+                resultContent.innerHTML = formatAIResponseToHTML(localReply);
+                addToHistory('Фото (Локальный решатель)', currentText || 'Задача с фото', 'Разобрано локально');
+                showToast('ИИ-сервер занят — применён локальный разбор', 'info');
+            } finally {
+                setTimeout(() => setPipelineStatus(false), 1800);
+                scanner.classList.add('hidden');
+                btn.disabled = false;
+                btn.innerHTML = '<i data-lucide="wand-2" class="w-4 h-4"></i> Распознать и решить';
+                lucide.createIcons();
+            }
+        }
+
+        async function solveRecognizedTextNow() {
+            const text = document.getElementById('ocr-recognized-text').value.trim();
+            if (!text) {
+                showToast('Сначала впиши или распознай текст задачи', 'error');
+                return;
+            }
+
+            const resultBox = document.getElementById('ai-result-box');
+            const resultContent = document.getElementById('ai-result-content');
+            const extraNote = document.getElementById('photo-extra-prompt').value.trim();
+
+            resultBox.classList.remove('hidden');
+            setPipelineStatus(true, 'Решаю распознанный текст...', 50);
+            resultContent.innerHTML = `
+                <div class="flex items-center gap-3 text-brand-400 font-medium py-3">
+                    <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
+                    <span>Вычисляю пошаговое решение...</span>
+                </div>`;
+            lucide.createIcons();
+
+            try {
+                const prompt = extraNote
+                    ? `Реши подробно для 8 класса: ${text}. Уточнение: ${extraNote}`
+                    : `Реши подробно для 8 класса: ${text}`;
+                const reply = await callGeminiAPI([{ text: prompt }]);
+                resultContent.innerHTML = formatAIResponseToHTML(reply);
+                addToHistory('Текст задачи', text, 'Решение готово');
+            } catch (_) {
+                const localReply = solveLocallyByHeuristics(text);
+                resultContent.innerHTML = formatAIResponseToHTML(localReply);
+                addToHistory('Текст (Локально)', text, 'Разобрано локально');
+            } finally {
+                setTimeout(() => setPipelineStatus(false), 1200);
+            }
+        }
+
+        const demoSamples = [
+            "Реши квадратное уравнение: 3x² - 11x - 4 = 0",
+            "Реши геометрическую задачу: В прямоугольной трапеции основания равны 6 см и 14 см, а большая боковая сторона равна 10 см. Найдите площадь трапеции.",
+            "Реши задачу по физике (8 класс): Какое количество теплоты необходимо для нагревания 2 кг воды от 20°C до 100°C? Удельная теплоёмкость воды c = 4200 Дж/(кг·°C).",
+            "Реши задачу по химии (8 класс): Вычислите массу и объём (при н.у.) 0,5 моль углекислого газа CO₂."
+        ];
+
+        async function runDemoSample(index) {
+            const samplePrompt = demoSamples[index];
+            const resultBox = document.getElementById('ai-result-box');
+            const resultContent = document.getElementById('ai-result-content');
+            document.getElementById('ocr-recognized-text').value = samplePrompt;
+
+            resultBox.classList.remove('hidden');
+            setPipelineStatus(true, 'Загружаю пример и решение...', 60);
+            resultContent.innerHTML = `
+                <div class="flex items-center gap-3 text-brand-400 font-medium py-3">
+                    <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
+                    <span>Готовлю подробный разбор задачи...</span>
+                </div>`;
+            lucide.createIcons();
+            resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            try {
+                const replyText = await callGeminiAPI([{ text: samplePrompt }]);
+                resultContent.innerHTML = formatAIResponseToHTML(replyText);
+                addToHistory('ИИ-пример', samplePrompt, 'Подробное решение готово');
+            } catch (err) {
+                const localReply = solveLocallyByHeuristics(samplePrompt);
+                resultContent.innerHTML = formatAIResponseToHTML(localReply);
+                addToHistory('Пример (Локально)', samplePrompt, 'Разобрано локально');
+            } finally {
+                setTimeout(() => setPipelineStatus(false), 1200);
+            }
+        }
+
+        // =========================================================
+        // 2. УМНЫЙ ПОИСК ФОРМУЛ И ЗАДАЧ + ИНТЕРАКТИВНЫЙ КАЛЬКУЛЯТОР ВНУТРИ КАРТОЧЕК
+        // =========================================================
+        function setSubjectFilter(subj) {
+            currentSubjectFilter = subj;
+            document.querySelectorAll('.subj-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white');
+                btn.classList.add('bg-slate-800/80', 'text-slate-300', 'border', 'border-slate-700/80');
+            });
+            const active = document.getElementById('subj-' + subj);
+            active.classList.remove('bg-slate-800/80', 'text-slate-300', 'border', 'border-slate-700/80');
+            active.classList.add('bg-brand-600', 'text-white');
+            renderFormulaDatabase();
+        }
+
+        function setSearchContentType(type) {
+            currentSearchType = type;
+            document.querySelectorAll('.stype-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white');
+                btn.classList.add('text-slate-400');
+            });
+            const active = document.getElementById('stype-' + type);
+            active.classList.remove('text-slate-400');
+            active.classList.add('bg-brand-600', 'text-white');
+            renderFormulaDatabase();
+        }
+
+        function clearFormulaSearch() {
+            document.getElementById('global-formula-search').value = '';
+            renderFormulaDatabase();
+        }
+
+        const subjectBadges = {
+            algebra: { label: 'Алгебра', color: 'text-indigo-400 bg-indigo-500/15 border-indigo-500/30' },
+            geometry: { label: 'Геометрия', color: 'text-purple-400 bg-purple-500/15 border-purple-500/30' },
+            physics: { label: 'Физика', color: 'text-cyan-400 bg-cyan-500/15 border-cyan-500/30' },
+            chemistry: { label: 'Химия', color: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30' }
+        };
+
+        function renderFormulaDatabase() {
+            const rawQuery = document.getElementById('global-formula-search').value.trim();
+            const query = rawQuery.toLowerCase();
+            const grid = document.getElementById('formula-results-grid');
+            const clearBtn = document.getElementById('clear-search-btn');
+            const aiBanner = document.getElementById('ai-search-banner');
+            const aiLabel = document.getElementById('ai-search-query-label');
+
+            if (rawQuery.length > 0) {
+                clearBtn.classList.remove('hidden');
+                aiBanner.classList.remove('hidden');
+                aiLabel.textContent = rawQuery.length > 26 ? rawQuery.slice(0, 26) + '...' : rawQuery;
+            } else {
+                clearBtn.classList.add('hidden');
+                aiBanner.classList.add('hidden');
+            }
+
+            const filtered = KNOWLEDGE_BASE.filter(item => {
+                if (currentSubjectFilter !== 'all' && item.subject !== currentSubjectFilter) return false;
+                if (currentSearchType !== 'all' && item.type !== currentSearchType) return false;
+                if (!query) return true;
+
+                const haystack = `${item.title} ${item.description} ${item.tags} ${item.formulaTex}`.toLowerCase();
+                return query.split(/\s+/).every(word => haystack.includes(word));
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-10 px-4 bg-obsidian-950/60 rounded-2xl border border-slate-800 space-y-3">
+                        <p class="text-slate-300 font-semibold">В локальной базе по запросу «${rawQuery}» ничего не найдено.</p>
+                        <p class="text-xs text-slate-400">Нажми кнопку ниже — ИИ-репетитор найдёт любую формулу или решит задачу за секунду!</p>
+                        <button onclick="askAIForFormulaOrTask()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm inline-flex items-center gap-2 shadow-lg">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i> Найти через ИИ
+                        </button>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const badge = subjectBadges[item.subject];
+                const typeBadge = item.type === 'task'
+                    ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/30">Пример задачи</span>'
+                    : '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-slate-800 text-slate-400">Формула</span>';
+
+                // Интерактивный калькулятор внутри карточки (если заданы переменные)
+                let interactiveCalcHtml = '';
+                if (item.vars && item.compute) {
+                    const inputsHtml = item.vars.map(v => `
+                        <div class="flex flex-col">
+                            <label class="text-[10px] text-slate-400 mb-0.5">${v.label}</label>
+                            <input type="number" id="fvar-${item.id}-${v.key}" value="${v.default}" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-slate-700 text-white font-mono text-xs focus:ring-1 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                    `).join('');
+
+                    interactiveCalcHtml = `
+                        <div class="pt-2">
+                            <button onclick="toggleFormulaMiniCalc('${item.id}')" class="text-xs font-semibold text-brand-400 hover:text-brand-300 flex items-center gap-1 transition">
+                                <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Подставить свои числа
+                            </button>
+                            <div id="minicalc-${item.id}" class="hidden mt-2.5 p-3 rounded-xl bg-obsidian-950 border border-slate-800 space-y-2.5">
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${inputsHtml}</div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <button onclick="runFormulaMiniCalc('${item.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">Посчитать</button>
+                                    <span id="minicalc-out-${item.id}" class="font-mono text-xs font-bold text-emerald-400"></span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="bg-obsidian-950/85 rounded-2xl p-4 sm:p-5 border border-slate-800/90 hover:border-slate-700 transition flex flex-col justify-between space-y-3">
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badge.color}">${badge.label}</span>
+                                ${typeBadge}
+                            </div>
+                            <h3 class="font-bold text-white text-base leading-snug">${item.title}</h3>
+                            <div class="p-3 rounded-xl bg-obsidian-900 border border-slate-800/80 text-center overflow-x-auto text-brand-300 font-semibold">
+                                $$${item.formulaTex}$$
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">${item.description}</p>
+                        </div>
+                        ${interactiveCalcHtml}
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+            renderMathInElement(grid, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ],
+                throwOnError: false
+            });
+        }
+
+        function toggleFormulaMiniCalc(id) {
+            document.getElementById('minicalc-' + id)?.classList.toggle('hidden');
+        }
+
+        function runFormulaMiniCalc(id) {
+            const item = KNOWLEDGE_BASE.find(x => x.id === id);
+            if (!item || !item.compute) return;
+            const values = {};
+            for (const v of item.vars) {
+                const raw = parseFloat(document.getElementById(`fvar-${id}-${v.key}`).value);
+                values[v.key] = isNaN(raw) ? 0 : raw;
+            }
+            const res = item.compute(values);
+            document.getElementById(`minicalc-out-${id}`).textContent = res;
+        }
+
+        async function askAIForFormulaOrTask() {
+            const query = document.getElementById('global-formula-search').value.trim();
+            if (!query) return;
+
+            const box = document.getElementById('ai-formula-result-box');
+            const content = document.getElementById('ai-formula-result-content');
+            box.classList.remove('hidden');
+            content.innerHTML = `
+                <div class="flex items-center gap-2.5 text-brand-400 font-medium py-2">
+                    <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+                    <span>Ищу формулу и пример решения по запросу «${query}»...</span>
+                </div>`;
+            lucide.createIcons();
+
+            try {
+                const prompt = `Ученик 8 класса ищет в справочнике (по алгебре, геометрии, физике или химии): "${query}".
+Выдай краткую, чёткую и очень полезную карточку:
+1. Сама формула или правило.
+2. Расшифровка всех букв и единиц измерения в СИ (если это физика/химия).
+3. Один короткий понятный пример задачи с решением и ответом.`;
+
+                const reply = await callGeminiAPI([{ text: prompt }]);
+                content.innerHTML = formatAIResponseToHTML(reply);
+                addToHistory('Поиск формул (ИИ)', query, 'Карточка формулы сгенерирована');
+            } catch (e) {
+                content.innerHTML = `<p class="text-rose-400">Ошибка поиска. Проверь подключение к интернету.</p>`;
+            }
+        }
+
+        // =========================================================
+        // 3. АЛГЕБРАИЧЕСКИЙ КАЛЬКУЛЯТОР И ДРОБИ
+        // =========================================================
+        let calcRawInput = '';
+
+        function updateCalcScreen() {
+            const display = document.getElementById('calc-display');
+            const pretty = calcRawInput
+                .replace(/\*/g, '×')
+                .replace(/\//g, '÷')
+                .replace(/sqrt\(/g, '√(')
+                .replace(/abs\(/g, '|')
+                .replace(/pi/g, 'π');
+            display.textContent = pretty || '0';
+        }
+
+        function calcInsert(token) {
+            if (calcRawInput === 'Ошибка') calcRawInput = '';
+            calcRawInput += token;
+            updateCalcScreen();
+        }
+
+        function calcClear() {
+            calcRawInput = '';
+            document.getElementById('calc-expression').textContent = '';
+            document.getElementById('calc-fraction-hint').textContent = '';
+            updateCalcScreen();
+        }
+
+        function calcBackspace() {
+            if (calcRawInput === 'Ошибка') {
+                calcRawInput = '';
+            } else if (calcRawInput.endsWith('sqrt(')) {
+                calcRawInput = calcRawInput.slice(0, -5);
+            } else if (calcRawInput.endsWith('abs(')) {
+                calcRawInput = calcRawInput.slice(0, -4);
+            } else if (calcRawInput.endsWith('pi')) {
+                calcRawInput = calcRawInput.slice(0, -2);
+            } else {
+                calcRawInput = calcRawInput.slice(0, -1);
+            }
+            updateCalcScreen();
+        }
+
+        function calcNegate() {
+            if (!calcRawInput) return;
+            calcRawInput = calcRawInput.startsWith('-') ? calcRawInput.slice(1) : '-' + calcRawInput;
+            updateCalcScreen();
+        }
+
+        function decimalToFractionHint(val) {
+            if (!Number.isFinite(val) || Number.isInteger(val)) return '';
+            const tolerance = 1.0E-7;
+            let h1 = 1, h2 = 0, k1 = 0, k2 = 1;
+            let b = Math.abs(val);
+            let iter = 0;
+            do {
+                let a = Math.floor(b);
+                let aux = h1; h1 = a * h1 + h2; h2 = aux;
+                aux = k1; k1 = a * k1 + k2; k2 = aux;
+                b = 1 / (b - a);
+                iter++;
+            } while (Math.abs(Math.abs(val) - h1 / k1) > Math.abs(val) * tolerance && iter < 15 && k1 <= 1000);
+
+            if (k1 > 1 && k1 <= 1000) {
+                const sign = val < 0 ? '-' : '';
+                return `В виде обыкновенной дроби: ≈ ${sign}${h1}/${k1}`;
+            }
+            return '';
+        }
+
+        function calcCalculate() {
+            if (!calcRawInput) return;
+            const exprDisplay = document.getElementById('calc-display').textContent;
+            try {
+                let expr = calcRawInput;
+                const openCount = (expr.match(/\(/g) || []).length;
+                const closeCount = (expr.match(/\)/g) || []).length;
+                if (openCount > closeCount) expr += ')'.repeat(openCount - closeCount);
+
+                let jsExpr = expr
+                    .replace(/pi/g, 'Math.PI')
+                    .replace(/sqrt\(/g, 'Math.sqrt(')
+                    .replace(/abs\(/g, 'Math.abs(')
+                    .replace(/\^/g, '**')
+                    .replace(/(\d+)%/g, '($1/100)');
+
+                if (/[^0-9+\-*/().MathPIsqrtab\s]/.test(jsExpr)) throw new Error('Invalid');
+
+                const result = Function('"use strict"; return (' + jsExpr + ')')();
+                if (!Number.isFinite(result)) throw new Error('Math error');
+
+                const cleanResult = Math.round(result * 1e10) / 1e10;
+                document.getElementById('calc-expression').textContent = exprDisplay + ' =';
+                document.getElementById('calc-fraction-hint').textContent = decimalToFractionHint(cleanResult);
+                calcRawInput = String(cleanResult);
+                updateCalcScreen();
+
+                addToHistory('Калькулятор', exprDisplay, `Результат: <strong class="text-white">${cleanResult}</strong>`);
+            } catch (e) {
+                document.getElementById('calc-expression').textContent = exprDisplay;
+                document.getElementById('calc-fraction-hint').textContent = '';
+                calcRawInput = 'Ошибка';
+                updateCalcScreen();
+            }
+        }
+
+        function simplifyRootFromCalc() {
+            const num = parseInt(calcRawInput, 10);
+            if (isNaN(num) || num <= 0) {
+                showToast('Введи целое положительное число, чтобы упростить √n', 'info');
+                return;
+            }
+            let outside = 1, inside = num;
+            for (let i = Math.floor(Math.sqrt(num)); i >= 2; i--) {
+                if (inside % (i * i) === 0) {
+                    outside = i;
+                    inside = inside / (i * i);
+                    break;
+                }
+            }
+            let formatted = inside === 1 ? `${outside}` : (outside === 1 ? `√${inside} (не упрощается)` : `${outside}√${inside}`);
+            document.getElementById('calc-expression').textContent = `√${num} =`;
+            document.getElementById('calc-display').textContent = formatted;
+            document.getElementById('calc-fraction-hint').textContent = outside > 1 ? `Так как ${num} = ${outside}² · ${inside}` : '';
+            addToHistory('Упрощение корня', `√${num}`, `Результат: <strong class="text-white">${formatted}</strong>`);
+        }
+
+        // --- ДРОБИ ---
+        function gcd(a, b) {
+            a = Math.abs(a); b = Math.abs(b);
+            while (b !== 0) { let t = b; b = a % b; a = t; }
+            return a;
+        }
+        function lcm(a, b) { return Math.abs(a * b) / gcd(a, b); }
+
+        function renderFracHTML(num, den, whole = 0) {
+            if (den === 1 && whole === 0) return `<span class="font-mono font-bold text-white">${num}</span>`;
+            const fracPart = `<span class="math-frac"><span>${num}</span><span>${den}</span></span>`;
+            return whole !== 0 ? `<span class="math-mixed"><span class="math-whole">${whole}</span>${fracPart}</span>` : fracPart;
+        }
+
+        function calculateFractions() {
+            const w1 = parseInt(document.getElementById('f1-whole').value || '0', 10);
+            const n1 = parseInt(document.getElementById('f1-num').value || '0', 10);
+            const d1 = parseInt(document.getElementById('f1-den').value || '1', 10);
+
+            const w2 = parseInt(document.getElementById('f2-whole').value || '0', 10);
+            const n2 = parseInt(document.getElementById('f2-num').value || '0', 10);
+            const d2 = parseInt(document.getElementById('f2-den').value || '1', 10);
+            const op = document.getElementById('frac-op').value;
+            const out = document.getElementById('fraction-result');
+
+            if (d1 === 0 || d2 === 0) {
+                out.innerHTML = `<p class="text-rose-400 font-bold">Ошибка: знаменатель не может быть равен нулю!</p>`;
+                return;
+            }
+
+            const sign1 = w1 < 0 ? -1 : 1;
+            const impN1 = sign1 * (Math.abs(w1) * Math.abs(d1) + Math.abs(n1)) * (d1 < 0 ? -1 : 1);
+            const impD1 = Math.abs(d1);
+
+            const sign2 = w2 < 0 ? -1 : 1;
+            const impN2 = sign2 * (Math.abs(w2) * Math.abs(d2) + Math.abs(n2)) * (d2 < 0 ? -1 : 1);
+            const impD2 = Math.abs(d2);
+
+            let steps = [];
+            if (w1 !== 0 || w2 !== 0) {
+                steps.push(`1) Переведём в неправильные дроби: ${renderFracHTML(impN1, impD1)} и ${renderFracHTML(impN2, impD2)}`);
+            }
+
+            let resN = 0, resD = 1;
+            const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[op];
+
+            if (op === '+' || op === '-') {
+                const commonD = lcm(impD1, impD2);
+                const mult1 = commonD / impD1;
+                const mult2 = commonD / impD2;
+                const newN1 = impN1 * mult1;
+                const newN2 = impN2 * mult2;
+
+                steps.push(`• Общий знаменатель НОК(${impD1}, ${impD2}) = <strong class="text-white">${commonD}</strong>.`);
+                if (mult1 !== 1 || mult2 !== 1) {
+                    steps.push(`• Приведём к общему знаменателю: ${renderFracHTML(newN1, commonD)} ${opSymbol} ${renderFracHTML(newN2, commonD)}`);
+                }
+                resN = op === '+' ? newN1 + newN2 : newN1 - newN2;
+                resD = commonD;
+                steps.push(`• Действие в числителе: ${renderFracHTML(resN, resD)}`);
+            } else if (op === '*') {
+                resN = impN1 * impN2;
+                resD = impD1 * impD2;
+                steps.push(`• Умножим числители и знаменатели: ${renderFracHTML(resN, resD)}`);
+            } else if (op === '/') {
+                if (impN2 === 0) {
+                    out.innerHTML = `<p class="text-rose-400 font-bold">Ошибка: деление на ноль невозможно!</p>`;
+                    return;
+                }
+                resN = impN1 * impD2;
+                resD = impD1 * impN2;
+                if (resD < 0) { resN = -resN; resD = -resD; }
+                steps.push(`• Перевернём вторую дробь и умножим: ${renderFracHTML(impN1, impD1)} × ${renderFracHTML(impD2, impN2)} = ${renderFracHTML(resN, resD)}`);
+            }
+
+            const divisor = gcd(resN, resD);
+            const simpN = resN / divisor;
+            const simpD = resD / divisor;
+            if (divisor > 1) {
+                steps.push(`• Сократим дробь на <strong class="text-white">${divisor}</strong>: ${renderFracHTML(simpN, simpD)}`);
+            }
+
+            let finalFormatted = renderFracHTML(simpN, simpD);
+            if (Math.abs(simpN) >= simpD && simpD !== 1) {
+                const wholePart = Math.trunc(simpN / simpD);
+                const remN = Math.abs(simpN % simpD);
+                finalFormatted = remN === 0
+                    ? `<span class="font-mono font-bold text-lg text-white">${wholePart}</span>`
+                    : `${renderFracHTML(remN, simpD, wholePart)} <span class="text-xs text-slate-400">(или ${renderFracHTML(simpN, simpD)})</span>`;
+            }
+
+            const decimalVal = Math.round((simpN / simpD) * 10000) / 10000;
+
+            out.innerHTML = `
+                <div class="space-y-1.5 text-slate-300">
+                    ${steps.map(s => `<p>${s}</p>`).join('')}
+                </div>
+                <div class="pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-emerald-400 font-bold text-base">Ответ: ${finalFormatted}</div>
+                    <span class="text-xs font-mono bg-obsidian-900 px-2.5 py-1 rounded-lg border border-slate-700 text-emerald-300">≈ ${decimalVal}</span>
+                </div>
+            `;
+
+            addToHistory('Дроби', `${w1 || ''}(${n1}/${d1}) ${opSymbol} ${w2 || ''}(${n2}/${d2})`, `Ответ: ${simpN}/${simpD} (≈ ${decimalVal})`);
+        }
+
+        function simplifySingleFraction() {
+            const n = parseInt(document.getElementById('simp-num').value, 10);
+            const d = parseInt(document.getElementById('simp-den').value, 10);
+            const out = document.getElementById('simp-single-out');
+
+            if (isNaN(n) || isNaN(d) || d === 0) {
+                out.textContent = 'Введи корректные числитель и знаменатель (≠ 0)';
+                return;
+            }
+            const g = gcd(n, d);
+            const sn = n / g;
+            const sd = d / g;
+            out.innerHTML = g === 1
+                ? `Дробь ${renderFracHTML(n, d)} уже несократима.`
+                : `Сократили на ${g}: ${renderFracHTML(n, d)} = <strong class="text-emerald-400">${renderFracHTML(sn, sd)}</strong>`;
+        }
+
+        // =========================================================
+        // 4. РЕШАТЕЛЬ УРАВНЕНИЙ 8 КЛАССА
+        // =========================================================
+        function switchEqMode(mode) {
+            document.querySelectorAll('.eq-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById('eq-panel-' + mode).classList.remove('hidden');
+
+            document.querySelectorAll('.eq-mode-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white', 'shadow-md', 'shadow-brand-600/20');
+                btn.classList.add('bg-slate-800', 'text-slate-300', 'border', 'border-slate-700');
+            });
+            const active = document.getElementById('eq-btn-' + mode);
+            active.classList.remove('bg-slate-800', 'text-slate-300', 'border', 'border-slate-700');
+            active.classList.add('bg-brand-600', 'text-white', 'shadow-md', 'shadow-brand-600/20');
+        }
+
+        function displayEqSolution(title, stepsHtml, historyQuery, historySummary) {
+            const box = document.getElementById('eq-solution-box');
+            const content = document.getElementById('eq-solution-content');
+            box.classList.remove('hidden');
+            content.innerHTML = stepsHtml;
+            addToHistory(title, historyQuery, historySummary);
+        }
+
+        function solveQuadratic() {
+            const a = parseFloat(document.getElementById('quad-a').value);
+            const b = parseFloat(document.getElementById('quad-b').value);
+            const c = parseFloat(document.getElementById('quad-c').value);
+
+            if (isNaN(a) || isNaN(b) || isNaN(c)) {
+                showToast('Заполни все коэффициенты a, b, c', 'error');
+                return;
+            }
+            if (a === 0) {
+                showToast('Коэффициент a не может быть равен 0!', 'error');
+                return;
+            }
+
+            const eqStr = `${a}x² ${b >= 0 ? '+' : '−'} ${Math.abs(b)}x ${c >= 0 ? '+' : '−'} ${Math.abs(c)} = 0`;
+            const D = b * b - 4 * a * c;
+            const cleanD = Math.round(D * 1e8) / 1e8;
+
+            let html = `
+                <p><strong class="text-white">Уравнение:</strong> <span class="font-mono bg-obsidian-900 px-2.5 py-1 rounded-lg border border-slate-700 text-brand-300">${eqStr}</span></p>
+                <p><strong class="text-white">Шаг 1. Коэффициенты:</strong> a = ${a}, b = ${b}, c = ${c}.</p>
+                <p><strong class="text-white">Шаг 2. Дискриминант D = b² − 4ac:</strong><br>
+                D = (${b})² − 4 · (${a}) · (${c}) = ${b * b} ${-4 * a * c >= 0 ? '+' : '−'} ${Math.abs(4 * a * c)} = <strong class="text-white">${cleanD}</strong></p>
+            `;
+
+            let summary = '';
+
+            if (cleanD < 0) {
+                html += `
+                    <p><strong class="text-white">Шаг 3.</strong> Так как D = ${cleanD} < 0, действительных корней нет.</p>
+                    <div class="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold">Ответ: корней нет (x ∈ ∅)</div>
+                `;
+                summary = 'D < 0, корней нет';
+            } else if (cleanD === 0) {
+                const x = Math.round((-b / (2 * a)) * 1e6) / 1e6;
+                html += `
+                    <p><strong class="text-white">Шаг 3. Так как D = 0, корень один:</strong><br>
+                    x = −b / (2a) = −(${b}) / (2 · ${a}) = <strong class="text-white">${x}</strong></p>
+                    <div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold">Ответ: x = ${x}</div>
+                `;
+                summary = `x = ${x}`;
+            } else {
+                const sqrtD = Math.sqrt(cleanD);
+                const isExactSqrt = Number.isInteger(sqrtD);
+                const x1 = Math.round(((-b - sqrtD) / (2 * a)) * 1e6) / 1e6;
+                const x2 = Math.round(((-b + sqrtD) / (2 * a)) * 1e6) / 1e6;
+
+                html += `
+                    <p><strong class="text-white">Шаг 3. Так как D = ${cleanD} > 0, два корня:</strong><br>
+                    √D = √${cleanD} ${isExactSqrt ? '= ' + sqrtD : '≈ ' + (Math.round(sqrtD * 1000) / 1000)}</p>
+                    <p>x₁ = (−(${b}) − ${isExactSqrt ? sqrtD : '√' + cleanD}) / (2 · ${a}) = <strong class="text-white">${x1}</strong></p>
+                    <p>x₂ = (−(${b}) + ${isExactSqrt ? sqrtD : '√' + cleanD}) / (2 · ${a}) = <strong class="text-white">${x2}</strong></p>
+                `;
+
+                const sumRoots = Math.round((x1 + x2) * 1e5) / 1e5;
+                const prodRoots = Math.round((x1 * x2) * 1e5) / 1e5;
+                html += `
+                    <div class="p-3 rounded-xl bg-brand-500/10 border border-brand-500/30 text-xs text-brand-300">
+                        <strong>Проверка по теореме Виета:</strong> x₁ + x₂ = ${sumRoots} (−b/a = ${Math.round((-b/a)*1e5)/1e5}), 
+                        x₁ · x₂ = ${prodRoots} (c/a = ${Math.round((c/a)*1e5)/1e5}).
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold">Ответ: x₁ = ${x1}; x₂ = ${x2}</div>
+                `;
+                summary = `x₁ = ${x1}; x₂ = ${x2}`;
+            }
+
+            displayEqSolution('Квадратное уравнение', html, eqStr, summary);
+        }
+
+        function solveLinear() {
+            const a = parseFloat(document.getElementById('lin-a').value);
+            const b = parseFloat(document.getElementById('lin-b').value);
+            const c = parseFloat(document.getElementById('lin-c').value);
+
+            if (isNaN(a) || isNaN(b) || isNaN(c)) {
+                showToast('Заполни все числа', 'error');
+                return;
+            }
+
+            const eqStr = `${a}x ${b >= 0 ? '+' : '−'} ${Math.abs(b)} = ${c}`;
+            const rightSide = Math.round((c - b) * 1e8) / 1e8;
+
+            let html = `
+                <p><strong class="text-white">Уравнение:</strong> <span class="font-mono bg-obsidian-900 px-2.5 py-1 rounded-lg border border-slate-700 text-brand-300">${eqStr}</span></p>
+                <p><strong class="text-white">Шаг 1. Перенесём (${b}) в правую часть с противоположным знаком:</strong><br>
+                ${a}x = ${c} ${b >= 0 ? '−' : '+'} ${Math.abs(b)} ⇒ ${a}x = ${rightSide}</p>
+            `;
+
+            if (a === 0) {
+                const msg = rightSide === 0 ? 'Ответ: x — любое число (0 · x = 0)' : 'Ответ: корней нет';
+                html += `<div class="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold">${msg}</div>`;
+                displayEqSolution('Линейное уравнение', html, eqStr, msg);
+                return;
+            }
+
+            const x = Math.round((rightSide / a) * 1e6) / 1e6;
+            html += `
+                <p><strong class="text-white">Шаг 2. Разделим обе части на ${a}:</strong><br>
+                x = ${rightSide} / ${a} = <strong class="text-white">${x}</strong></p>
+                <div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold">Ответ: x = ${x}</div>
+            `;
+
+            displayEqSolution('Линейное уравнение', html, eqStr, `x = ${x}`);
+        }
+
+        function solveSystem() {
+            const a1 = parseFloat(document.getElementById('sys-a1').value);
+            const b1 = parseFloat(document.getElementById('sys-b1').value);
+            const c1 = parseFloat(document.getElementById('sys-c1').value);
+            const a2 = parseFloat(document.getElementById('sys-a2').value);
+            const b2 = parseFloat(document.getElementById('sys-b2').value);
+            const c2 = parseFloat(document.getElementById('sys-c2').value);
+
+            if ([a1, b1, c1, a2, b2, c2].some(isNaN)) {
+                showToast('Заполни все коэффициенты системы', 'error');
+                return;
+            }
+
+            const det = a1 * b2 - a2 * b1;
+            const detX = c1 * b2 - c2 * b1;
+            const detY = a1 * c2 - a2 * c1;
+            const sysStr = `{ ${a1}x + ${b1}y = ${c1}; ${a2}x + ${b2}y = ${c2} }`;
+
+            if (det === 0) {
+                const msg = (detX === 0 && detY === 0)
+                    ? 'Система имеет бесконечно много решений (прямые совпадают).'
+                    : 'Система не имеет решений (прямые параллельны).';
+                displayEqSolution('Система уравнений', `<div class="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold">${msg}</div>`, sysStr, msg);
+                return;
+            }
+
+            const x = Math.round((detX / det) * 1e6) / 1e6;
+            const y = Math.round((detY / det) * 1e6) / 1e6;
+
+            const html = `
+                <p><strong class="text-white">Система уравнений:</strong></p>
+                <div class="font-mono bg-obsidian-900 p-3 rounded-xl border border-slate-800 text-sm text-brand-300">
+                    1) ${a1}x ${b1 >= 0 ? '+' : '−'} ${Math.abs(b1)}y = ${c1}<br>
+                    2) ${a2}x ${b2 >= 0 ? '+' : '−'} ${Math.abs(b2)}y = ${c2}
+                </div>
+                <p><strong class="text-white">Шаг 1. Исключим переменную y методом алгебраического сложения:</strong><br>
+                (${a1}·${b2} − ${a2}·${b1})x = ${c1}·${b2} − ${c2}·${b1} ⇒ ${det}x = ${detX} ⇒ <strong class="text-white">x = ${x}</strong></p>
+                <p><strong class="text-white">Шаг 2. Подставим x = ${x} в систему и найдём y:</strong><br>
+                <strong class="text-white">y = ${y}</strong></p>
+                <div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold">Ответ: (${x}; ${y})</div>
+            `;
+
+            displayEqSolution('Система уравнений', html, sysStr, `(${x}; ${y})`);
+        }
+
+        async function solveSmartEquation() {
+            const input = document.getElementById('smart-eq-input').value.trim();
+            if (!input) {
+                showToast('Впиши уравнение в поле ввода', 'error');
+                return;
+            }
+
+            const box = document.getElementById('eq-solution-box');
+            const content = document.getElementById('eq-solution-content');
+            box.classList.remove('hidden');
+            content.innerHTML = `
+                <div class="flex items-center gap-3 text-brand-400 font-medium py-3">
+                    <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
+                    <span>Анализирую уравнение, проверяю ОДЗ и расписываю шаги...</span>
+                </div>`;
+            safeRefreshIcons();
+
+            try {
+                const prompt = `Реши подробно для ученика 8 класса уравнение: ${input}. 
+Если уравнение дробно-рациональное, обязательно сначала найди ОДЗ (область допустимых значений, чтобы знаменатель не равнялся нулю) и в конце проверь, не попадают ли корни в запрещённые значения!`;
+                const reply = await callGeminiAPI([{ text: prompt }]);
+                content.innerHTML = formatAIResponseToHTML(reply);
+                addToHistory('Умный решатель', input, 'Решено с проверкой ОДЗ');
+            } catch (e) {
+                const fallbackReply = solveLocallyByHeuristics(input);
+                content.innerHTML = formatAIResponseToHTML(fallbackReply);
+                addToHistory('Умный решатель (Локально)', input, 'Разобрано локально');
+            }
+        }
+
+        // Гарантированная инициализация интерфейса при загрузке страницы
+        window.addEventListener('DOMContentLoaded', function() {
+            loadHistoryFromStorage();
+            renderFormulaDatabase();
+            updateCalcScreen();
+            switchTab('photo');
+            safeRefreshIcons();
+        });
+    </script>
+</body>
+</html>
